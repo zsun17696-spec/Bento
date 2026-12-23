@@ -142,12 +142,16 @@
       wallpaper: ["aurora", "daily", "custom", "none"].includes(s.wallpaper) ? s.wallpaper : "aurora",
       wallpaperUrl: typeof s.wallpaperUrl === "string" ? s.wallpaperUrl : "",
       wallpaperLocal: !!s.wallpaperLocal,
+      wallpaperScrim: Number.isFinite(Number(s.wallpaperScrim)) ? Math.min(85, Math.max(0, Math.round(Number(s.wallpaperScrim)))) : 72,
+      wallpaperBlur: Number.isFinite(Number(s.wallpaperBlur)) ? Math.min(24, Math.max(0, Math.round(Number(s.wallpaperBlur)))) : 0,
       engine: ENGINES.some((e) => e.id === s.engine) ? s.engine : "bing",
       lang: s.lang === "en" ? "en" : "zh",
       name: typeof s.name === "string" && s.name.trim() ? s.name.trim().slice(0, 16) : "liam",
       city: typeof s.city === "string" && s.city.trim() ? s.city.trim() : "北京",
       note: typeof s.note === "string" ? s.note : "",
       sidebarCollapsed: Array.isArray(s.sidebarCollapsed) ? s.sidebarCollapsed.filter((x) => typeof x === "string") : [],
+      freqOrder: Array.isArray(s.freqOrder) ? s.freqOrder.filter((x) => typeof x === "string") : [],
+      freqHidden: Array.isArray(s.freqHidden) ? s.freqHidden.filter((x) => typeof x === "string") : [],
       categories: Array.isArray(s.categories)
         ? s.categories
             .filter((c) => c && typeof c.name === "string")
@@ -176,20 +180,76 @@
     };
   }
 
+  const USERS_KEY = "bento-users-v1";
+  const SESSION_KEY = "bento-session-v1";
+  function loadUsers() {
+    try {
+      const raw = JSON.parse(store.getItem(USERS_KEY) || "[]");
+      return Array.isArray(raw) ? raw.filter((u) => u && typeof u.id === "string" && typeof u.name === "string" && u.name.trim()) : [];
+    } catch { return []; }
+  }
+  let users = loadUsers();
+  function saveUsers() {
+    try { store.setItem(USERS_KEY, JSON.stringify(users)); } catch { /* ignore */ }
+  }
+  function userStateKey(id) { return "bento-state-" + id; }
+  function freshState(name) {
+    return normalizeState({
+      version: 2, theme: null, accent: "indigo", density: "comfortable", wallpaper: "aurora", wallpaperUrl: "", wallpaperLocal: false,
+      engine: "bing", lang: "zh", name: String(name || "user").slice(0, 16), city: "北京", note: "",
+      sidebarCollapsed: [], categories: [], todos: [], hits: {},
+    });
+  }
+  function randSalt() {
+    const a = new Uint8Array(12);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+    else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+    return [...a].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  async function hashPass(pass, salt) {
+    const text = `${salt}:${pass}`;
+    try {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+        return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+    } catch { /* fallback below */ }
+    let h1 = 0x811c9dc5;
+    let h2 = 0x90c7f3a1;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ c, 0x85ebca6b) >>> 0;
+    }
+    return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+  }
+  const INITIAL_SESSION = store.getItem(SESSION_KEY);
+  let currentUser = users.find((u) => u.id === INITIAL_SESSION) || null;
+  function wallpaperKey() { return currentUser ? "wallpaper-" + currentUser.id : "wallpaper"; }
   let state = (() => {
     try {
-      const raw = store.getItem(KEY);
-      return raw ? normalizeState(JSON.parse(raw)) : normalizeState(SEED);
-    } catch {
+      const raw = store.getItem(currentUser ? userStateKey(currentUser.id) : KEY);
+      if (raw) return normalizeState(JSON.parse(raw));
+      if (currentUser) return freshState(currentUser.name);
       return normalizeState(SEED);
+    } catch {
+      return currentUser ? freshState(currentUser.name) : normalizeState(SEED);
     }
   })();
 
   let saveTimer = null;
+  function storageKey() { return currentUser ? userStateKey(currentUser.id) : KEY; }
+  function flushSave() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    try { store.setItem(storageKey(), JSON.stringify(state)); } catch { /* ignore */ }
+  }
   function save() {
     clearTimeout(saveTimer);
+    const key = storageKey();
+    const data = JSON.stringify(state);
     saveTimer = setTimeout(() => {
-      try { store.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ }
+      saveTimer = null;
+      try { store.setItem(key, data); } catch { /* ignore */ }
     }, 120);
   }
 
@@ -323,6 +383,17 @@
       });
     } catch { return false; }
   }
+  async function idbDel(key) {
+    try {
+      const db = await idbOpen();
+      return await new Promise((res) => {
+        const tx = db.transaction("kv", "readwrite");
+        tx.objectStore("kv").delete(key);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => res(false);
+      });
+    } catch { return false; }
+  }
 
   /* ══════════ i18n ══════════ */
   let lang = state.lang === "en" ? "en" : "zh";
@@ -394,7 +465,7 @@
     "GitHub 同步": "GitHub sync", "上传到仓库": "Upload to repo", "从仓库拉取": "Pull from repo",
     "分支，如 main": "Branch, e.g. main", "文件路径，如 bento-data.json": "File path, e.g. bento-data.json",
     "GitHub Token（contents 读写权限）": "GitHub token (contents read/write)",
-    "Token 只保存在本机浏览器里；建议用只授权该仓库的 Fine-grained token。": "Token is stored only in this browser. Use a fine-grained token scoped to this repo.",
+    "Token 只保存在当前浏览器会话里，关闭浏览器即清除；建议用只授权该仓库的 Fine-grained token。": "The token is kept for this browser session only and cleared when the browser closes. Use a fine-grained token scoped to this repo.",
     "快捷键": "Shortcuts", "聚焦搜索": "Focus search", "编辑模式": "Edit mode", "清空搜索 / 关闭弹窗": "Clear search / close dialog", "搜索前缀": "Search prefix", "完成": "Done",
     "搜索书签，或输入动作…": "Search bookmarks or run actions…",
     "↑↓ 选择": "↑↓ Select", "↵ 打开": "↵ Open", "Esc 关闭": "Esc Close",
@@ -404,6 +475,33 @@
     "导出 JSON 备份": "Export JSON backup", "上传数据到 GitHub": "Upload data to GitHub", "从 GitHub 拉取数据": "Pull data from GitHub", "刷新天气与汇率": "Refresh weather & rates", "打开设置": "Open settings",
     "操作": "Action", "同步": "Sync",
     "已导出 JSON 备份": "JSON backup exported", "已导入备份": "Backup imported", "文件不是有效的备份": "Invalid backup file",
+    "正在扫描本地浏览器书签…": "Scanning local browser bookmarks…", "本地浏览器里没有找到书签": "No bookmarks found in the local browser",
+    "登录": "Sign in", "注册": "Register", "注册并登录": "Register & sign in", "退出登录": "Sign out", "账号": "Account",
+    "登录 / 注册": "Sign in / Register", "登录以管理你的收藏": "Sign in to manage your bookmarks",
+    "用户名": "Username", "例如 liam": "e.g. liam", "密码": "Password", "至少 4 位": "At least 4 characters",
+    "确认密码": "Confirm password", "再输入一次": "Enter it again", "将本机现有收藏带入新账号": "Copy existing local bookmarks into the new account",
+    "或": "or", "先不登录，使用本机数据": "Continue with local data without signing in",
+    "账号仅保存在当前浏览器本地（无需服务器）。登录后可一键导入本机浏览器书签。": "Accounts stay in this browser only (no server). After signing in, one-click import your local browser bookmarks.",
+    "本地账号 · 数据保存在本机": "Local account · stored in this browser", "游客模式 · 仅保存在本机": "Guest mode · stored in this browser", "游客": "Guest",
+    "每个账号的数据独立保存在当前浏览器；退出后可切换或注册其他账号。": "Each account keeps separate data in this browser. Sign out to switch or register another account.",
+    "请输入用户名": "Please enter a username", "用户名至少 2 个字符": "Username must be at least 2 characters",
+    "密码至少 4 位": "Password must be at least 4 characters", "两次输入的密码不一致": "Passwords do not match", "用户名已存在": "Username already exists",
+    "用户不存在，请先注册": "User not found — register first", "密码不正确": "Incorrect password",
+    "已退出登录": "Signed out", "已清空当前账号数据": "Current account data cleared",
+    "添加常用": "Add frequent", "手动添加常用": "Add a frequent site", "搜索网站…": "Search sites…", "已加入": "Added", "添加": "Add",
+    "已加入常用": "Added to Frequent", "已从常用移除": "Removed from Frequent",
+    "还没有网站，先导入书签或手动添加": "No sites yet — import bookmarks or add manually",
+    "欢迎使用 Bento": "Welcome to Bento", "还没有网站。导入你浏览器里的书签，或手动添加常用网站。": "No sites yet. Import bookmarks from your browser, or add a frequent site manually.",
+    "导入浏览器书签": "Import browser bookmarks", "还没有网站，先点工具栏「导入书签」或添加网站。": "No sites yet. Use \"Import bookmarks\" or add a site first.",
+    "导入浏览器书签（本地一键扫描，或选择 HTML / Bookmarks 文件）": "Import browser bookmarks (one-click local scan, or choose an HTML / Bookmarks file)",
+    "显示名称": "Display name", "本地扫描或选择文件": "Local scan or choose file",
+    "暗度": "Dim", "模糊": "Blur",
+    "整理未分类": "Tidy uncategorized", "按规则归类「导入」": "Auto-sort \"Import\"", "没有需要整理的网站": "Nothing to tidy",
+    "从常用移除": "Remove from Frequent", "已调整常用顺序": "Frequent order updated",
+    "Ctrl+Enter 用搜索引擎搜索": "Ctrl+Enter to search with the engine",
+    "修改密码": "Change password", "当前密码": "Current password", "新密码": "New password", "确认新密码": "Confirm new password",
+    "请输入当前密码": "Enter your current password", "当前密码不正确": "Current password is incorrect", "密码已修改": "Password changed",
+    "删除账号": "Delete account", "账号已删除": "Account deleted",
     "确定清空所有收藏、待办和便签？此操作不可撤销。": "Clear all bookmarks, todos and notes? This cannot be undone.",
     "已恢复初始数据": "Data reset", "没有找到书签": "No bookmarks found", "文件是空的": "File is empty",
     "没有新的书签需要导入": "No new bookmarks to import", "没有找到预置书签": "No preset found",
@@ -435,6 +533,12 @@
     [/^天气城市已切换到 (.+)$/, "Weather city set to $1"],
     [/^已上传 (.+)$/, "Uploaded $1"],
     [/^已拉取 (.+)$/, "Pulled $1"],
+    [/^已登录：(.+)$/, "Signed in: $1"],
+    [/^注册成功，欢迎 (.+)$/, "Registered — welcome, $1"],
+    [/^已登录，欢迎回来 (.+)$/, "Signed in — welcome back, $1"],
+    [/^已整理 (\d+) 个网站$/, "Tidied $1 sites"],
+    [/^(\d+)\/(\d+) · ↑↓ 选择$/, "$1/$2 · ↑↓ select"],
+    [/^删除账号「(.+)」及其所有数据？此操作不可撤销。$/, (m, a) => `Delete account "${a}" and all its data? This cannot be undone.`],
   ];
   function trText(s) {
     if (lang !== "en" || s === undefined || s === null) return s;
@@ -550,13 +654,18 @@
     const el = $("wallpaper");
     const orbs = $("orbs");
     const token = ++wpToken;
+    const scrim = Math.min(85, Math.max(0, Number(state.wallpaperScrim ?? 72)));
+    const blur = Math.min(24, Math.max(0, Number(state.wallpaperBlur ?? 0)));
+    el.style.setProperty("--wp-scrim", String(scrim / 100));
+    el.style.setProperty("--wp-blur", `${blur}px`);
+    el.style.setProperty("--wp-scale", blur > 0 ? "1.06" : "1");
     orbs.style.display = wp === "none" ? "none" : "";
     if (!url) {
       el.classList.remove("on");
       el.style.backgroundImage = "";
       document.body.classList.remove("has-wallpaper");
       if (wp === "custom" && state.wallpaperLocal) {
-        idbGet("wallpaper").then((data) => {
+        idbGet(wallpaperKey()).then((data) => {
           if (token !== wpToken) return;
           if (data) { localWallpaper = data; applyWallpaper(); }
         });
@@ -589,7 +698,9 @@
     if (row) renderAccentRow(row);
   }
   function toggleTheme(e) {
+    const targetState = state;
     const apply = () => {
+      if (state !== targetState) return;
       const current = document.documentElement.dataset.theme;
       state.theme = current === "dark" ? "light" : "dark";
       applyTheme();
@@ -651,7 +762,7 @@
       URL.revokeObjectURL(url);
       const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
       localWallpaper = dataUrl;
-      const ok = await idbSet("wallpaper", dataUrl);
+      const ok = await idbSet(wallpaperKey(), dataUrl);
       state.wallpaper = "custom";
       state.wallpaperLocal = true;
       state.wallpaperUrl = "";
@@ -708,11 +819,15 @@
     const host = hostOf(url);
     const letter = esc((host || title || "?").trim()[0].toUpperCase());
     const hue = catHue(host || title || "?");
-    return `<img src="https://${esc(host)}/favicon.ico" alt="" loading="lazy"
-       data-host="${esc(host)}" data-step="0" onerror="favFail(this)"
-       onload="this.nextElementSibling.style.display='none'">
-      <span class="fav" style="background:linear-gradient(145deg,hsl(${hue} 62% 55%),hsl(${(hue + 40) % 360} 62% 48%))">${letter}</span>`;
+    return `<span class="fav-box"><img class="fav-img" src="https://${esc(host)}/favicon.ico" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"
+       data-host="${esc(host)}" onerror="favFail(this)"
+       onload="favOk(this)"><span class="fav" style="background:linear-gradient(145deg,hsl(${hue} 62% 55%),hsl(${(hue + 40) % 360} 62% 48%))">${letter}</span></span>`;
   }
+  window.favOk = function (img) {
+    img.classList.add("ok");
+    const fb = img.nextElementSibling;
+    if (fb) fb.style.display = "none";
+  };
   window.favFail = function (img) {
     img.style.display = "none";
     const fb = img.nextElementSibling;
@@ -821,6 +936,7 @@
     if (next.type === "category" && !state.categories.some((c) => c.id === next.catId)) return;
     view = next;
     searchInput.value = "";
+    searchActive = -1;
     sideQuery = "";
     if (sideFilter) sideFilter.value = "";
     document.body.classList.remove("side-open");
@@ -835,9 +951,23 @@
   }
 
   function frequentSites() {
-    const all = allSites().map((x) => ({ ...x, hit: state.hits[x.site.url] || { count: 0, last: 0 } }));
+    const hidden = new Set(state.freqHidden || []);
+    const order = state.freqOrder || [];
+    const orderIdx = (x) => {
+      const i = order.indexOf(normKey(x.site.url));
+      return i < 0 ? 1e9 : i;
+    };
+    const all = allSites()
+      .map((x) => ({ ...x, hit: state.hits[x.site.url] || { count: 0, last: 0 } }))
+      .filter((x) => !hidden.has(normKey(x.site.url)));
     const chosen = [];
     const used = new Set();
+    const addPinned = (x) => {
+      const k = normKey(x.site.url);
+      if (used.has(k)) return;
+      used.add(k);
+      chosen.push(x);
+    };
     const push = (x) => {
       if (chosen.length >= 8) return;
       const k = normKey(x.site.url);
@@ -845,16 +975,16 @@
       used.add(k);
       chosen.push(x);
     };
-    all.filter((x) => x.site.pinned).sort((a, b) => (b.hit.count - a.hit.count) || (b.hit.last - a.hit.last)).forEach(push);
+    all.filter((x) => x.site.pinned).sort((a, b) => (orderIdx(a) - orderIdx(b)) || (b.hit.count - a.hit.count) || (b.hit.last - a.hit.last)).forEach(addPinned);
     all.filter((x) => !x.site.pinned && x.hit.count > 0).sort((a, b) => (b.hit.count - a.hit.count) || (b.hit.last - a.hit.last)).forEach(push);
     for (let depth = 0; chosen.length < 8; depth++) {
       let any = false;
       for (const c of state.categories) {
-        if (!c.items[depth]) continue;
-        any = true;
         const site = c.items[depth];
+        if (!site) continue;
+        any = true;
         const k = normKey(site.url);
-        if (used.has(k)) continue;
+        if (used.has(k) || hidden.has(k)) continue;
         used.add(k);
         chosen.push({ cat: c, catId: c.id, site, hit: state.hits[site.url] || { count: 0, last: 0 } });
         if (chosen.length >= 8) break;
@@ -862,6 +992,21 @@
       if (!any) break;
     }
     return chosen;
+  }
+  function setFrequent(site, on) {
+    const k = normKey(site.url);
+    const hidden = new Set(state.freqHidden || []);
+    const order = (state.freqOrder || []).filter((x) => x !== k);
+    if (on) {
+      site.pinned = true;
+      hidden.delete(k);
+      order.push(k);
+    } else {
+      site.pinned = false;
+      hidden.add(k);
+    }
+    state.freqHidden = [...hidden];
+    state.freqOrder = order;
   }
 
   function tileHTML(cat, site, i) {
@@ -883,16 +1028,36 @@
 
   function homeHTML() {
     const freq = frequentSites();
+    const total = state.categories.reduce((n, c) => n + c.items.length, 0);
     const hasRec = state.categories.some((c) => c.items.some((i) => i.pinned || (state.hits[i.url] && state.hits[i.url].count > 0)));
-    const freqHtml = freq.map(({ cat, site }) => `<a class="freq-tile spot" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" data-title="${esc(site.title)}" title="${esc(site.title)} · ${esc(site.url)}">
-      <span class="freq-ico">${faviconHTML(site.url, site.title)}</span>
-      <span class="freq-name" data-no-i18n>${esc(site.title)}</span>
-      ${site.pinned ? `<span class="freq-pin">${PIN_SVG}</span>` : ""}
-    </a>`).join("");
+    const sub = total ? (hasRec ? "置顶优先 · 按打开次数" : "还没有记录，先试试这些") : "还没有网站，先导入书签或手动添加";
+    const freqHtml = freq.map(({ cat, site }) => `<div class="freq-tile spot" data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" data-title="${esc(site.title)}" draggable="true">
+      <a class="freq-main" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" data-title="${esc(site.title)}" title="${esc(site.title)} · ${esc(site.url)}">
+        <span class="freq-ico">${faviconHTML(site.url, site.title)}</span>
+        <span class="freq-name" data-no-i18n>${esc(site.title)}</span>
+        ${site.pinned ? `<span class="freq-pin">${PIN_SVG}</span>` : ""}
+      </a>
+      <button class="freq-remove" type="button" data-act="unpin-freq" data-cat="${cat.id}" data-id="${site.id}" title="从常用移除" aria-label="从常用移除">×</button>
+    </div>`).join("");
+    const addTile = `<button class="freq-tile freq-add spot" type="button" data-act="add-frequent" title="手动添加常用">
+        <span class="freq-add-ico">${icon("plus")}</span>
+        <span class="freq-name">添加常用</span>
+      </button>`;
+    const welcome = total ? "" : `<section class="card spot welcome-card anim" style="--i:1">
+        <div>
+          <h3>欢迎使用 Bento</h3>
+          <p>还没有网站。导入你浏览器里的书签，或手动添加常用网站。</p>
+        </div>
+        <div class="welcome-actions">
+          <button class="btn primary" type="button" data-act="import-browser">导入浏览器书签</button>
+          <button class="btn" type="button" data-act="add-frequent">添加常用</button>
+        </div>
+      </section>`;
     return `<section class="freq-section anim" style="--i:0">
-        <div class="section-head"><h2>常用</h2><span class="section-sub">${hasRec ? "置顶优先 · 按打开次数" : "还没有记录，先试试这些"}</span><button class="btn ghost sm" data-go="all">全部网站</button></div>
-        <div class="freq-row">${freqHtml || '<div class="empty-note">还没有收藏网站</div>'}</div>
+        <div class="section-head"><h2>常用</h2><span class="section-sub">${sub}</span><button class="btn ghost sm" data-go="all">全部网站</button></div>
+        <div class="freq-row">${freqHtml || '<div class="empty-note">还没有收藏网站</div>'}${addTile}</div>
       </section>
+      ${welcome}
       <div class="home-grid">
         <section class="card spot hero span-4 anim" style="--i:1">
           <div>
@@ -928,6 +1093,50 @@
         </section>
       </div>`;
   }
+
+  const freqDlg = $("freqDlg");
+  function freqPickRowsHTML(qRaw) {
+    const q = String(qRaw || "").trim().toLowerCase();
+    const rows = allSites()
+      .filter((x) => !q || matchSite((x.site.title + " " + hostOf(x.site.url) + " " + x.cat.name).toLowerCase(), q))
+      .sort((a, b) => Number(!!b.site.pinned) - Number(!!a.site.pinned));
+    if (!rows.length) {
+      return `<div class="empty-note">${esc(q ? "没有匹配的网站" : "还没有网站，先点工具栏「导入书签」或添加网站。")}</div>`;
+    }
+    return rows.map(({ cat, site }) => `<button class="freq-pick${site.pinned ? " on" : ""}" type="button" data-cat="${cat.id}" data-id="${site.id}">
+        <span class="freq-pick-ico">${faviconHTML(site.url, site.title)}</span>
+        <span class="freq-pick-text"><span class="freq-pick-name" data-no-i18n>${esc(site.title)}</span><span class="freq-pick-host" data-no-i18n>${esc(hostOf(site.url))} · ${esc(cat.name)}</span></span>
+        <span class="freq-pick-state">${site.pinned ? "已加入" : "添加"}</span>
+      </button>`).join("");
+  }
+  function renderFreqPicker() {
+    const list = $("freqPickList");
+    if (!list) return;
+    list.innerHTML = freqPickRowsHTML($("freqSearch") ? $("freqSearch").value : "");
+    translateDOM(list);
+  }
+  function openFreqPicker() {
+    if (!$("freqSearch")) return;
+    $("freqSearch").value = "";
+    renderFreqPicker();
+    translateDOM(freqDlg);
+    freqDlg.showModal();
+    setTimeout(() => $("freqSearch").focus(), 40);
+  }
+  if ($("freqSearch")) $("freqSearch").addEventListener("input", renderFreqPicker);
+  if ($("freqClose")) $("freqClose").addEventListener("click", () => freqDlg.close());
+  if ($("freqPickList")) $("freqPickList").addEventListener("click", (e) => {
+    const row = e.target.closest(".freq-pick");
+    if (!row) return;
+    const cat = state.categories.find((c) => c.id === row.dataset.cat);
+    const site = cat && cat.items.find((i) => i.id === row.dataset.id);
+    if (!cat || !site) return;
+    setFrequent(site, !site.pinned);
+    save();
+    renderFreqPicker();
+    if (view.type === "home" || view.type === "all" || view.type === "category") renderView();
+    toast(site.pinned ? "已加入常用" : "已从常用移除");
+  });
 
   function categoryViewHTML(catId) {
     const cat = state.categories.find((c) => c.id === catId);
@@ -992,6 +1201,11 @@
     } else if (view.type === "fx") {
       paintFxState();
     }
+    if (view.type !== "all") {
+      searchActive = -1;
+      const sh = $("searchHint");
+      if (sh) sh.classList.add("hidden");
+    }
     translateDOM(viewEl);
   }
 
@@ -1021,6 +1235,31 @@
     save();
     searchInput.focus();
   });
+  let searchActive = -1;
+  function searchTiles() {
+    if (view.type !== "all") return [];
+    return [...viewEl.querySelectorAll(".all-group:not(.hidden) .tile:not(.hidden)")];
+  }
+  function paintSearchNav() {
+    const q = searchInput.value.trim();
+    const tiles = searchTiles();
+    viewEl.querySelectorAll(".tile.search-active").forEach((t) => t.classList.remove("search-active"));
+    const hint = $("searchHint");
+    if (!q || !tiles.length) {
+      searchActive = -1;
+      if (hint) hint.classList.add("hidden");
+      return;
+    }
+    if (searchActive < 0) searchActive = 0;
+    if (searchActive >= tiles.length) searchActive = tiles.length - 1;
+    const active = tiles[searchActive];
+    active.classList.add("search-active");
+    if (active.scrollIntoView) active.scrollIntoView({ block: "nearest" });
+    if (hint) {
+      setText(hint, `${searchActive + 1}/${tiles.length} · ↑↓ 选择`);
+      hint.classList.remove("hidden");
+    }
+  }
   function applySearchFilter() {
     if (view.type !== "all") return;
     const q = searchInput.value.trim().toLowerCase();
@@ -1041,9 +1280,12 @@
     });
     const nr = $("noResults");
     if (nr) nr.classList.toggle("hidden", !q || total > 0);
+    paintSearchNav();
   }
   searchInput.addEventListener("input", () => {
-    if (searchInput.value.trim() && view.type !== "all") {
+    const q = searchInput.value.trim();
+    searchActive = q ? 0 : -1;
+    if (q && view.type !== "all") {
       view = { type: "all" };
       renderSidebar();
       renderView();
@@ -1052,10 +1294,31 @@
     }
   });
   searchInput.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { searchInput.value = ""; applySearchFilter(); searchInput.blur(); return; }
-    if (e.key !== "Enter") return;
     const raw = searchInput.value.trim();
+    if (e.key === "Escape") { searchInput.value = ""; searchActive = -1; applySearchFilter(); paintSearchNav(); searchInput.blur(); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!raw) return;
+      const tiles = searchTiles();
+      if (!tiles.length) return;
+      e.preventDefault();
+      if (searchActive < 0) searchActive = 0;
+      else searchActive = (searchActive + (e.key === "ArrowDown" ? 1 : -1) + tiles.length) % tiles.length;
+      paintSearchNav();
+      return;
+    }
+    if (e.key !== "Enter") return;
     if (!raw) return;
+    if (!(e.ctrlKey || e.metaKey)) {
+      const tiles = searchTiles();
+      if (tiles.length) {
+        e.preventDefault();
+        const tile = tiles[searchActive >= 0 ? searchActive : 0];
+        const url = tile.dataset.url;
+        recordHit(url);
+        window.open(url, "_blank", "noopener");
+        return;
+      }
+    }
     const parts = raw.split(/\s+/);
     const first = parts[0].toLowerCase();
     const eng = ENGINES.find((x) => x.aliases.includes(first));
@@ -1330,6 +1593,7 @@
           `&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`
       );
       const w = await wRes.json();
+      if ((state.city || "北京") !== city) return;
       const hourly = [];
       const times = (w.hourly && w.hourly.time) || [];
       const nowMs = Date.now();
@@ -1752,6 +2016,8 @@
   /* ══════════ drag & drop ══════════ */
   let dragSite = null;
   let dragTodoId = null;
+  let dragFreq = null;
+  let freqDrop = null;
   let tileDrop = null;
   let sideDropCat = null;
   let todoDropBefore = null;
@@ -1767,6 +2033,14 @@
       try { e.dataTransfer.setData("text/plain", dragTodoId); } catch { /* ignore */ }
       return;
     }
+    const freqTile = e.target.closest(".freq-tile:not(.freq-add)");
+    if (freqTile) {
+      dragFreq = { catId: freqTile.dataset.cat, siteId: freqTile.dataset.id, url: freqTile.dataset.url };
+      freqTile.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", freqTile.dataset.id); } catch { /* ignore */ }
+      return;
+    }
     const tile = e.target.closest(".tile");
     if (!tile) return;
     if (!editing) { e.preventDefault(); return; }
@@ -1779,6 +2053,8 @@
     clearDragClasses();
     dragSite = null;
     dragTodoId = null;
+    dragFreq = null;
+    freqDrop = null;
     tileDrop = null;
     sideDropCat = null;
     todoDropBefore = null;
@@ -1796,6 +2072,26 @@
         return e.clientY < b.top + b.height / 2;
       });
       if (after) { after.classList.add("drop-before"); todoDropBefore = after.dataset.id; }
+      return;
+    }
+    if (dragFreq) {
+      const row = e.target.closest(".freq-row");
+      if (!row) return;
+      e.preventDefault();
+      row.querySelectorAll(".freq-tile.drop-before,.freq-tile.drop-after").forEach((el) => el.classList.remove("drop-before", "drop-after"));
+      const tiles = [...row.querySelectorAll(".freq-tile:not(.freq-add):not(.dragging)")];
+      let nearest = null;
+      let best = Infinity;
+      for (const t of tiles) {
+        const b = t.getBoundingClientRect();
+        const d = Math.abs(e.clientX - (b.left + b.width / 2));
+        if (d < best) { best = d; nearest = t; }
+      }
+      if (!nearest) return;
+      const b = nearest.getBoundingClientRect();
+      const before = e.clientX < b.left + b.width / 2;
+      nearest.classList.add(before ? "drop-before" : "drop-after");
+      freqDrop = { beforeId: before ? nearest.dataset.id : null, afterId: before ? null : nearest.dataset.id };
       return;
     }
     if (!dragSite) return;
@@ -1836,6 +2132,41 @@
       clearDragClasses();
       dragSite = null;
       dragTodoId = null;
+      return;
+    }
+    if (dragFreq) {
+      if (!e.target.closest(".freq-row")) return;
+      e.preventDefault();
+      const tiles = [...document.querySelectorAll(".freq-row .freq-tile:not(.freq-add)")];
+      const seq = tiles.map((t) => ({ id: t.dataset.id, cat: t.dataset.cat, key: normKey(t.dataset.url) }));
+      const dragKey = normKey(dragFreq.url);
+      const rest = seq.filter((x) => x.key !== dragKey);
+      let at = rest.length;
+      if (freqDrop && freqDrop.beforeId) {
+        const i = rest.findIndex((x) => x.id === freqDrop.beforeId);
+        if (i >= 0) at = i;
+      } else if (freqDrop && freqDrop.afterId) {
+        const i = rest.findIndex((x) => x.id === freqDrop.afterId);
+        if (i >= 0) at = i + 1;
+      }
+      rest.splice(at, 0, { id: dragFreq.siteId, cat: dragFreq.catId, key: dragKey });
+      const hidden = new Set(state.freqHidden || []);
+      for (const x of rest) {
+        const c = state.categories.find((cat) => cat.id === x.cat);
+        const site = c && c.items.find((i) => i.id === x.id);
+        if (site) {
+          site.pinned = true;
+          hidden.delete(x.key);
+        }
+      }
+      state.freqOrder = rest.map((x) => x.key);
+      state.freqHidden = [...hidden];
+      dragFreq = null;
+      freqDrop = null;
+      clearDragClasses();
+      save();
+      renderView();
+      toast("已调整常用顺序");
       return;
     }
     if (dragTodoId) {
@@ -1929,12 +2260,29 @@
     ["pixso.cn", "设计", "Pixso"], ["stitch.withgoogle.com/projects", "设计", "Stitch 项目"], ["stitch.withgoogle.com", "设计", "Stitch"],
     ["mail.google.com", "常用", "Gmail"], ["mp.weixin.qq.com", "常用", "微信小程序后台"],
   ];
+  const GENERIC_RULES = [
+    [/(^|\.)(chatgpt\.com|chat\.openai\.com|claude\.ai|gemini\.google\.com|deepseek\.com|huggingface\.co|kimi\.moonshot\.cn|doubao\.com|coze\.cn|mistral\.ai|ollama\.com|openrouter\.ai|perplexity\.ai|midjourney\.com|runwayml\.com|cursor\.com|poe\.com)/, "AI 工具"],
+    [/(^|\.)(github\.com|gitlab\.com|gitee\.com|stackoverflow\.com|stackexchange\.com|npmjs\.com|pypi\.org|developer\.mozilla\.org|devdocs\.io|docker\.com|kubernetes\.io|vercel\.com|netlify\.com|cloudflare\.com|codepen\.io|jsfiddle\.net|leetcode\.com|leetcode\.cn)/, "开发"],
+    [/(^|\.)(figma\.com|sketch\.com|adobe\.com|canva\.com|pixso\.cn|dribbble\.com|behance\.net|unsplash\.com|iconfont\.cn|pinterest\.com|photopea\.com)/, "设计"],
+    [/(^|\.)(youtube\.com|youtu\.be|netflix\.com|spotify\.com|music\.163\.com|bilibili\.com|iqiyi\.com|youku\.com|douyin\.com|tiktok\.com|twitch\.tv|v\.qq\.com|mgtv\.com|disneyplus\.com|podcasts\.apple\.com)/, "影音"],
+    [/(^|\.)(zhihu\.com|juejin\.cn|csdn\.net|cnblogs\.com|medium\.com|coursera\.org|udemy\.com|mooc\.org|icourse163\.org|duolingo\.com|notion\.site|yuque\.com|feishu\.cn|wikipedia\.org|wikiwand\.com)/, "学习"],
+    [/(^|\.)(taobao\.com|tmall\.com|jd\.com|pinduoduo\.com|amazon\.[a-z.]+|ebay\.com|1688\.com|xiaohongshu\.com|shopee\.[a-z.]+)/, "购物"],
+    [/(^|\.)(aliyun\.com|tencentcloud\.com|aws\.amazon\.com|azure\.com|cloud\.google\.com|speedtest\.net|ipinfo\.io|ipify\.org|tailscale\.com|autodl\.com)/, "网络 · 云服务"],
+    [/(^|\.)(weibo\.com|x\.com|twitter\.com|reddit\.com|discord\.com|telegram\.org|facebook\.com|instagram\.com|linkedin\.com|douban\.com|tieba\.baidu\.com)/, "社区 · 社交"],
+    [/(^|\.)(deepl\.com|translate\.google\.com|grammarly\.com|tool\.lu|tinypng\.com|remove\.bg|squoosh\.app|json\.cn|regex101\.com|draw\.io|excalidraw\.com|miro\.com|trello\.com|todoist\.com|calendly\.com)/, "效率工具"],
+    [/(^|\.)(news\.ycombinator\.com|36kr\.com|sspai\.com|theverge\.com|engadget\.com|techcrunch\.com|substack\.com)/, "阅读 · 资讯"],
+    [/(^|\.)(google\.com\/maps|maps\.google|amap\.com|baidu\.com\/map|meituan\.com|dianping\.com|ctrip\.com|12306\.cn|booking\.com|airbnb\.com|weather\.com)/, "生活"],
+  ];
   function ruleFor(url) {
     try {
       const u = new URL(url);
       const target = (u.hostname + u.pathname).toLowerCase();
       const hit = RULES.find(([needle]) => target.includes(needle.toLowerCase()));
-      return hit ? { category: hit[1], title: hit[2] } : null;
+      if (hit) return { category: hit[1], title: hit[2] };
+      for (const [re, cat] of GENERIC_RULES) {
+        if (re.test(target)) return { category: cat, title: "" };
+      }
+      return null;
     } catch { return null; }
   }
   function folderNameFor(dl) {
@@ -1984,7 +2332,7 @@
       const rule = ruleFor(url);
       let catName = raw.folder || "";
       let title = String(raw.title || hostOf(url)).slice(0, 80);
-      if (!catName && rule) { catName = rule.category; title = rule.title; }
+      if (!catName && rule) { catName = rule.category; if (rule.title) title = rule.title; }
       if (!catName) catName = "导入";
       catName = catName.slice(0, 20);
       let cat = state.categories.find((c) => c.name.toLowerCase() === catName.toLowerCase());
@@ -2033,14 +2381,88 @@
     }
     mergeBookmarks(items);
   }
-  $("bmFile").addEventListener("change", async (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    const text = await file.text();
+  function tidyUncategorized() {
+    let moved = 0;
+    for (const cat of [...state.categories]) {
+      if (cat.name !== "导入") continue;
+      for (const site of [...cat.items]) {
+        const rule = ruleFor(site.url);
+        if (!rule) continue;
+        const catName = rule.category.slice(0, 20);
+        let target = state.categories.find((c) => c.name.toLowerCase() === catName.toLowerCase());
+        if (!target) {
+          target = { id: uid(), name: catName, items: [] };
+          state.categories.push(target);
+        }
+        if (rule.title) site.title = rule.title;
+        target.items.push(site);
+        cat.items = cat.items.filter((i) => i.id !== site.id);
+        moved++;
+      }
+      if (!cat.items.length) state.categories = state.categories.filter((c) => c.id !== cat.id);
+    }
+    if (view.type === "category" && !state.categories.some((c) => c.id === view.catId)) view = { type: "home" };
+    if (moved) {
+      rerender();
+      save();
+      toast(`已整理 ${moved} 个网站`);
+    } else {
+      toast("没有需要整理的网站");
+    }
+  }
+  if ($("tidyBtn")) $("tidyBtn").addEventListener("click", () => { menuDlg.close(); tidyUncategorized(); });
+
+  function pickFile(accept) {
+    return new Promise((resolve) => {
+      const holder = document.querySelector("dialog[open]") || document.body;
+      const input = document.createElement("input");
+      input.type = "file";
+      if (accept) input.accept = accept;
+      input.style.position = "fixed";
+      input.style.left = "-9999px";
+      input.style.opacity = "0";
+      holder.appendChild(input);
+      let done = false;
+      const finish = (file) => {
+        if (done) return;
+        done = true;
+        input.remove();
+        resolve(file || null);
+      };
+      input.addEventListener("change", () => finish(input.files && input.files[0]));
+      input.addEventListener("cancel", () => finish(null));
+      input.click();
+    });
+  }
+  async function fetchLocalBookmarks() {
+    const urls = [];
+    if ((location.protocol === "http:" || location.protocol === "https:") && location.port === "8787") urls.push("/api/chrome-bookmarks");
+    urls.push("http://127.0.0.1:8787/api/chrome-bookmarks");
+    for (const url of urls) {
+      try {
+        const res = await fetchTimeout(url, { headers: { Accept: "application/json" } }, 2500);
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data && Array.isArray(data.items)) return data;
+      } catch { /* try next */ }
+    }
+    return null;
+  }
+  async function importFromBrowser() {
+    toast("正在扫描本地浏览器书签…");
+    const data = await fetchLocalBookmarks();
+    if (data) {
+      if (!data.items.length) { toast("本地浏览器里没有找到书签"); return; }
+      if (menuDlg.open) menuDlg.close();
+      mergeBookmarks(data.items);
+      return;
+    }
     if (menuDlg.open) menuDlg.close();
+    const f = await pickFile("");
+    if (!f) return;
+    const text = await f.text();
     importBookmarkText(text);
-  });
+  }
 
   function exportData() {
     const payload = { ...state, exportedAt: new Date().toISOString() };
@@ -2067,16 +2489,31 @@
   });
   $("resetBtn").addEventListener("click", () => {
     if (!confirm(TL("确定清空所有收藏、待办和便签？此操作不可撤销。"))) return;
-    store.removeItem(KEY);
-    state = normalizeState(SEED);
+    store.removeItem(storageKey());
+    state = currentUser ? freshState(currentUser.name) : normalizeState(SEED);
     refreshAll();
     save();
     menuDlg.close();
-    toast("已恢复初始数据");
+    toast(currentUser ? "已清空当前账号数据" : "已恢复初始数据");
   });
 
   /* ══════════ settings / appearance / sync ══════════ */
   const SYNC_TOKEN_KEY = "bento-sync-token";
+  let syncTokenMem = "";
+  function getSyncToken() {
+    try { return sessionStorage.getItem(SYNC_TOKEN_KEY) || ""; } catch { return syncTokenMem; }
+  }
+  function setSyncToken(v) {
+    syncTokenMem = v || "";
+    try {
+      if (v) sessionStorage.setItem(SYNC_TOKEN_KEY, v);
+      else sessionStorage.removeItem(SYNC_TOKEN_KEY);
+    } catch { /* ignore */ }
+  }
+  try {
+    const old = store.getItem(SYNC_TOKEN_KEY);
+    if (old) { setSyncToken(old); store.removeItem(SYNC_TOKEN_KEY); }
+  } catch { /* ignore */ }
   function syncMsg(text, cls) {
     const el = $("syncMsg");
     setText(el, text || "");
@@ -2116,6 +2553,14 @@
     if (row) row.classList.toggle("hidden", state.wallpaper !== "custom");
     const msg = $("wpLocalMsg");
     if (msg) setText(msg, state.wallpaperLocal && localWallpaper ? "已使用本地图片 · 可拖入新图替换" : "也可以把图片直接拖到窗口里");
+    const sliders = $("wpSliders");
+    if (sliders) sliders.classList.toggle("hidden", !(state.wallpaper === "custom" || state.wallpaper === "daily"));
+    const scEl = $("wpScrim");
+    const blEl = $("wpBlur");
+    if (scEl) scEl.value = String(state.wallpaperScrim);
+    if (blEl) blEl.value = String(state.wallpaperBlur);
+    if ($("wpScrimVal")) $("wpScrimVal").textContent = `${state.wallpaperScrim}%`;
+    if ($("wpBlurVal")) $("wpBlurVal").textContent = `${state.wallpaperBlur}px`;
     updateSeg(seg);
   }
   $("accentRow").addEventListener("click", (e) => {
@@ -2142,10 +2587,8 @@
     renderWallpaperSeg();
     save();
   });
-  $("wpLocalBtn").addEventListener("click", () => $("wpFile").click());
-  $("wpFile").addEventListener("change", (e) => {
-    const f = e.target.files && e.target.files[0];
-    e.target.value = "";
+  $("wpLocalBtn").addEventListener("click", async () => {
+    const f = await pickFile("image/*");
     if (f) processWallpaperFile(f);
   });
   $("wpUrlSave").addEventListener("click", () => {
@@ -2158,6 +2601,18 @@
     renderWallpaperSeg();
     save();
     toast("壁纸已应用");
+  });
+  $("wpScrim").addEventListener("input", () => {
+    state.wallpaperScrim = Number($("wpScrim").value);
+    $("wpScrimVal").textContent = `${state.wallpaperScrim}%`;
+    applyWallpaper();
+    save();
+  });
+  $("wpBlur").addEventListener("input", () => {
+    state.wallpaperBlur = Number($("wpBlur").value);
+    $("wpBlurVal").textContent = `${state.wallpaperBlur}px`;
+    applyWallpaper();
+    save();
   });
   $("nameSave").addEventListener("click", () => {
     const name = $("nameInput").value.trim();
@@ -2194,7 +2649,7 @@
   function saveSyncFields() {
     const f = syncFields();
     state.sync = { repo: f.repo, branch: f.branch, path: f.path };
-    try { if (f.token) store.setItem(SYNC_TOKEN_KEY, f.token); } catch { /* ignore */ }
+    setSyncToken(f.token);
     save();
   }
   function syncHeaders(token) {
@@ -2287,12 +2742,13 @@
     $("syncRepo").value = state.sync.repo;
     $("syncBranch").value = state.sync.branch;
     $("syncPath").value = state.sync.path;
-    $("syncToken").value = store.getItem(SYNC_TOKEN_KEY) || "";
+    $("syncToken").value = getSyncToken();
     $("wpUrlInput").value = state.wallpaperUrl || "";
     renderAccentRow($("accentRow"));
     renderDensitySeg();
     renderWallpaperSeg();
     translateDOM(document.body);
+    renderAccountUI();
   }
 
   function openMenu() {
@@ -2301,16 +2757,268 @@
     $("syncRepo").value = state.sync.repo;
     $("syncBranch").value = state.sync.branch;
     $("syncPath").value = state.sync.path;
-    $("syncToken").value = store.getItem(SYNC_TOKEN_KEY) || "";
+    $("syncToken").value = getSyncToken();
     $("wpUrlInput").value = state.wallpaperUrl || "";
     renderAccentRow($("accentRow"));
     renderDensitySeg();
     renderWallpaperSeg();
     syncMsg("");
+    renderAccountUI();
     translateDOM(menuDlg);
     menuDlg.showModal();
     requestAnimationFrame(updateAllSegs);
   }
+
+  /* ══════════ accounts (local, per-browser) ══════════ */
+  const authEl = $("authScreen");
+  const accountDlg = $("accountDlg");
+  const passDlg = $("passDlg");
+  let authMode = "login";
+  function guestHasData() {
+    try {
+      const raw = store.getItem(KEY);
+      if (!raw) return false;
+      const s = normalizeState(JSON.parse(raw));
+      return s.categories.some((c) => c.items.length > 0);
+    } catch { return false; }
+  }
+  function authErr(msg) {
+    setText($("authMsg"), msg || "");
+  }
+  function setAuthMode(mode) {
+    authMode = mode === "register" ? "register" : "login";
+    $("authTabs").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.authMode === authMode));
+    $("authPass2Field").classList.toggle("hidden", authMode !== "register");
+    $("authCarryField").classList.toggle("hidden", authMode !== "register" || !guestHasData());
+    setText($("authSubmit"), authMode === "register" ? "注册并登录" : "登录");
+    $("authPass").setAttribute("autocomplete", authMode === "register" ? "new-password" : "current-password");
+    authErr("");
+    translateDOM(authEl);
+  }
+  function showAuth(mode) {
+    if (!authEl) return;
+    authEl.hidden = false;
+    setAuthMode(mode || (users.length ? "login" : "register"));
+    document.body.classList.add("auth-open");
+    setTimeout(() => { if (!authEl.hidden) $("authName").focus(); }, 40);
+  }
+  function hideAuth() {
+    if (!authEl) return;
+    authEl.hidden = true;
+    document.body.classList.remove("auth-open");
+    $("authForm").reset();
+  }
+  function renderAccountUI() {
+    const logged = !!currentUser;
+    const username = logged ? currentUser.name : "";
+    setText($("menuAcctName"), logged ? `已登录：${username}` : "游客模式 · 仅保存在本机");
+    $("menuAcctBtn").classList.toggle("hidden", logged);
+    $("menuLogoutBtn").classList.toggle("hidden", !logged);
+    const ub = $("userBtn");
+    if (ub) {
+      ub.title = logged ? (lang === "en" ? "Account" : "账号") : (lang === "en" ? "Sign in / Register" : "登录 / 注册");
+      ub.setAttribute("aria-label", ub.title);
+    }
+    setText($("acctName"), logged ? username : "游客");
+    setText($("acctKind"), logged ? "本地账号 · 数据保存在本机" : "游客模式 · 仅保存在本机");
+    $("acctAvatar").textContent = ((logged ? username : "G").trim()[0] || "L").toUpperCase();
+    $("logoutBtn").classList.toggle("hidden", !logged);
+    $("changePassBtn").classList.toggle("hidden", !logged);
+    $("deleteAcctBtn").classList.toggle("hidden", !logged);
+    translateDOM(accountDlg);
+  }
+  function enterAccount(user, nextState, msg) {
+    if (currentUser || store.getItem(KEY)) flushSave();
+    else if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    currentUser = user;
+    try { store.setItem(SESSION_KEY, user.id); } catch { /* ignore */ }
+    state = nextState;
+    localWallpaper = null;
+    editing = false;
+    document.body.classList.remove("editing");
+    $("editBtn").classList.remove("on");
+    $("addCatBtn").classList.add("hidden");
+    view = { type: "home" };
+    weatherData = null; weatherError = false; weatherLoading = false;
+    fxRates = null; fxError = false; fxLoading = false;
+    hideAuth();
+    refreshAll();
+    tick();
+    updateAllSegs();
+    loadWeather(false);
+    loadFx(false);
+    save();
+    toast(msg || "已登录");
+  }
+  function logout() {
+    flushSave();
+    setSyncToken("");
+    try { store.removeItem(SESSION_KEY); } catch { /* ignore */ }
+    currentUser = null;
+    localWallpaper = null;
+    let guest;
+    try {
+      const raw = store.getItem(KEY);
+      guest = raw ? normalizeState(JSON.parse(raw)) : normalizeState(SEED);
+    } catch { guest = normalizeState(SEED); }
+    state = guest;
+    editing = false;
+    document.body.classList.remove("editing");
+    $("editBtn").classList.remove("on");
+    $("addCatBtn").classList.add("hidden");
+    view = { type: "home" };
+    weatherData = null; weatherError = false; weatherLoading = false;
+    fxRates = null; fxError = false; fxLoading = false;
+    if (accountDlg.open) accountDlg.close();
+    if (menuDlg.open) menuDlg.close();
+    refreshAll();
+    tick();
+    updateAllSegs();
+    loadWeather(false);
+    loadFx(false);
+    showAuth("login");
+    toast("已退出登录");
+  }
+  $("authTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-auth-mode]");
+    if (b) setAuthMode(b.dataset.authMode);
+  });
+  $("authForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("authName").value.trim();
+    const pass = $("authPass").value;
+    if (!name) { authErr("请输入用户名"); return; }
+    if (name.length < 2) { authErr("用户名至少 2 个字符"); return; }
+    if (pass.length < 4) { authErr("密码至少 4 位"); return; }
+    if (authMode === "register") {
+      if (pass !== $("authPass2").value) { authErr("两次输入的密码不一致"); return; }
+      if (users.some((u) => u.name.toLowerCase() === name.toLowerCase())) { authErr("用户名已存在"); return; }
+      const carry = guestHasData() && $("authCarry").checked;
+      const salt = randSalt();
+      const hash = await hashPass(pass, salt);
+      const user = { id: uid(), name, salt, hash, createdAt: Date.now() };
+      users.push(user);
+      saveUsers();
+      const nextState = carry ? normalizeState({ ...JSON.parse(JSON.stringify(state)), name }) : freshState(name);
+      if (carry) nextState.name = name;
+      else nextState.lang = state.lang;
+      try { store.setItem(userStateKey(user.id), JSON.stringify(nextState)); } catch { /* ignore */ }
+      enterAccount(user, nextState, `注册成功，欢迎 ${user.name}`);
+    } else {
+      const user = users.find((u) => u.name.toLowerCase() === name.toLowerCase());
+      if (!user) { authErr("用户不存在，请先注册"); return; }
+      const hash = await hashPass(pass, user.salt);
+      if (hash !== user.hash) { authErr("密码不正确"); return; }
+      let saved = null;
+      try {
+        const raw = store.getItem(userStateKey(user.id));
+        if (raw) saved = normalizeState(JSON.parse(raw));
+      } catch { /* ignore */ }
+      enterAccount(user, saved || freshState(user.name), `已登录，欢迎回来 ${user.name}`);
+    }
+  });
+  $("authGuest").addEventListener("click", () => {
+    try { store.setItem(SESSION_KEY, "guest"); } catch { /* ignore */ }
+    hideAuth();
+    if (!currentUser) {
+      try {
+        const raw = store.getItem(KEY);
+        state = raw ? normalizeState(JSON.parse(raw)) : normalizeState(SEED);
+      } catch { state = normalizeState(SEED); }
+      const n = applyPresetBookmarks();
+      refreshAll();
+      tick();
+      updateAllSegs();
+      loadWeather(false);
+      loadFx(false);
+      if (n) toast(`已把 ${n} 个书签整理进来`);
+    }
+  });
+  $("userBtn").addEventListener("click", () => {
+    if (!currentUser) { showAuth(users.length ? "login" : "register"); return; }
+    renderAccountUI();
+    accountDlg.showModal();
+  });
+  $("acctClose").addEventListener("click", () => accountDlg.close());
+  $("logoutBtn").addEventListener("click", logout);
+  $("menuAcctBtn").addEventListener("click", () => {
+    menuDlg.close();
+    showAuth(users.length ? "login" : "register");
+  });
+  $("menuLogoutBtn").addEventListener("click", () => {
+    menuDlg.close();
+    logout();
+  });
+  function passErr(msg) {
+    setText($("passMsg"), msg || "");
+  }
+  $("changePassBtn").addEventListener("click", () => {
+    if (!currentUser) return;
+    accountDlg.close();
+    $("passForm").reset();
+    passErr("");
+    translateDOM(passDlg);
+    passDlg.showModal();
+    setTimeout(() => $("passCur").focus(), 40);
+  });
+  $("passCancel").addEventListener("click", () => passDlg.close());
+  $("passForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentUser) { passDlg.close(); return; }
+    const cur = $("passCur").value;
+    const np = $("passNew").value;
+    if (!cur) { passErr("请输入当前密码"); return; }
+    if (np.length < 4) { passErr("密码至少 4 位"); return; }
+    if (np !== $("passNew2").value) { passErr("两次输入的密码不一致"); return; }
+    const curHash = await hashPass(cur, currentUser.salt);
+    if (curHash !== currentUser.hash) { passErr("当前密码不正确"); return; }
+    const salt = randSalt();
+    const hash = await hashPass(np, salt);
+    currentUser.salt = salt;
+    currentUser.hash = hash;
+    saveUsers();
+    passDlg.close();
+    toast("密码已修改");
+  });
+  $("deleteAcctBtn").addEventListener("click", () => {
+    if (!currentUser) return;
+    const name = currentUser.name;
+    if (!confirm(TL(`删除账号「${name}」及其所有数据？此操作不可撤销。`))) return;
+    const id = currentUser.id;
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    users = users.filter((u) => u.id !== id);
+    saveUsers();
+    setSyncToken("");
+    try {
+      store.removeItem(userStateKey(id));
+      store.removeItem(SESSION_KEY);
+    } catch { /* ignore */ }
+    idbDel("wallpaper-" + id);
+    currentUser = null;
+    localWallpaper = null;
+    let guest;
+    try {
+      const raw = store.getItem(KEY);
+      guest = raw ? normalizeState(JSON.parse(raw)) : normalizeState(SEED);
+    } catch { guest = normalizeState(SEED); }
+    state = guest;
+    editing = false;
+    document.body.classList.remove("editing");
+    $("editBtn").classList.remove("on");
+    $("addCatBtn").classList.add("hidden");
+    view = { type: "home" };
+    weatherData = null; weatherError = false; weatherLoading = false;
+    fxRates = null; fxError = false; fxLoading = false;
+    if (accountDlg.open) accountDlg.close();
+    if (passDlg.open) passDlg.close();
+    refreshAll();
+    tick();
+    updateAllSegs();
+    loadWeather(false);
+    loadFx(false);
+    showAuth(users.length ? "login" : "register");
+    toast("账号已删除");
+  });
 
   /* ══════════ command palette ══════════ */
   const cmdk = $("cmdk");
@@ -2334,9 +3042,10 @@
       { kind: "action", title: "切换编辑模式", meta: "操作", run: () => setEditing(!editing) },
       { kind: "action", title: "添加网站", meta: "操作", run: () => openSiteDialog((state.categories[0] || {}).id, null) },
       { kind: "action", title: "新建分类", meta: "操作", run: () => openCatDialog(null) },
-      { kind: "action", title: "导入浏览器书签", meta: "数据", run: () => $("bmFile").click() },
+      { kind: "action", title: "导入浏览器书签", meta: "数据", run: importFromBrowser },
       { kind: "action", title: "导出 JSON 备份", meta: "数据", run: exportData },
       { kind: "action", title: "重新导入书签预设", meta: "数据", run: reloadPreset },
+      { kind: "action", title: "整理未分类", meta: "数据", run: tidyUncategorized },
       { kind: "action", title: "上传数据到 GitHub", meta: "同步", run: syncPush },
       { kind: "action", title: "从 GitHub 拉取数据", meta: "同步", run: syncPull },
       { kind: "action", title: "刷新天气与汇率", meta: "工具", run: () => { loadWeather(true); loadFx(true); } },
@@ -2453,6 +3162,18 @@
         renderSidebar();
         return;
       }
+      if (act === "unpin-freq") {
+        const tile = actEl.closest(".freq-tile");
+        if (!tile) return;
+        const cat = state.categories.find((c) => c.id === tile.dataset.cat);
+        const site = cat && cat.items.find((i) => i.id === tile.dataset.id);
+        if (!cat || !site) return;
+        setFrequent(site, false);
+        save();
+        renderView();
+        toast("已从常用移除");
+        return;
+      }
       if (act === "add-site") { openSiteDialog(actEl.dataset.cat || (state.categories[0] || {}).id, null); return; }
       if (act === "edit-cat") { openCatDialog(state.categories.find((c) => c.id === actEl.dataset.cat)); return; }
       if (act === "edit-site" || act === "del-site") {
@@ -2524,9 +3245,11 @@
       }
       if (act === "ts-convert") { tsConvert(); return; }
     }
+    if (e.target.closest('[data-act="add-frequent"]')) { openFreqPicker(); return; }
+    if (e.target.closest('[data-act="import-browser"]')) { importFromBrowser(); return; }
     const toolBtn = e.target.closest("[data-tool]");
     if (toolBtn) { toolTab(toolBtn.dataset.tool); return; }
-    if (e.target.closest("#quickImportBtn") || e.target.closest("#importBmBtn")) { $("bmFile").click(); return; }
+    if (e.target.closest("#quickImportBtn") || e.target.closest("#importBmBtn")) { importFromBrowser(); return; }
     if (e.target.closest("#cmdkBtn")) { openCmdk(""); return; }
     if (e.target.closest("#addCatBtn")) { openCatDialog(null); return; }
     if (e.target.closest("#editBtn")) { setEditing(!editing); return; }
@@ -2555,6 +3278,7 @@
   });
 
   document.addEventListener("keydown", (e) => {
+    if (authEl && !authEl.hidden) return;
     const tag = document.activeElement && document.activeElement.tagName;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (document.activeElement && document.activeElement.isContentEditable);
     const meta = e.ctrlKey || e.metaKey;
@@ -2566,7 +3290,7 @@
     if (meta && e.key.toLowerCase() === "e") { e.preventDefault(); setEditing(!editing); return; }
     if (e.key === "/" && !typing) { e.preventDefault(); searchInput.focus(); searchInput.select(); return; }
     if (e.key === "Escape") {
-      if (document.activeElement === searchInput) { searchInput.value = ""; applySearchFilter(); searchInput.blur(); }
+      if (document.activeElement === searchInput) { searchInput.value = ""; searchActive = -1; applySearchFilter(); paintSearchNav(); searchInput.blur(); }
       if (document.activeElement === sideFilter) { sideFilter.value = ""; sideQuery = ""; renderSidebar(); sideFilter.blur(); }
       document.querySelectorAll("dialog[open]").forEach((d) => d.close());
       document.body.classList.remove("side-open");
@@ -2596,6 +3320,8 @@
     if ($("fxBody")) paintFxState();
     if (cmdk.open) renderCmdk(cmdkInput.value);
     updateAllSegs();
+    renderAccountUI();
+    if (authEl && !authEl.hidden) setAuthMode(authMode);
   }
   $("langBtn").addEventListener("click", () => {
     lang = lang === "en" ? "zh" : "en";
@@ -2638,7 +3364,7 @@
     return seen.size;
   }
 
-  const presetCount = applyPresetBookmarks();
+  const presetCount = !currentUser && INITIAL_SESSION === "guest" ? applyPresetBookmarks() : 0;
   $("addCatBtn").classList.add("hidden");
   document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
   document.title = lang === "en" ? "Bento · My Workspace" : "Bento · 我的工具台";
@@ -2648,7 +3374,7 @@
   applyTheme();
   applyDensity();
   if (state.wallpaper === "custom" && state.wallpaperLocal) {
-    idbGet("wallpaper").then((data) => {
+    idbGet(wallpaperKey()).then((data) => {
       if (data) { localWallpaper = data; if (state.wallpaper === "custom" && state.wallpaperLocal) applyWallpaper(); }
     });
   }
@@ -2659,6 +3385,9 @@
   renderView();
   updateAllSegs();
   translateDOM(document.body);
+  renderAccountUI();
+  if (!currentUser && INITIAL_SESSION !== "guest") showAuth(users.length ? "login" : "register");
+  else hideAuth();
   loadWeather(false);
   loadFx(false);
   if (presetCount) setTimeout(() => toast(`已把 ${presetCount} 个书签整理进来`), 700);
