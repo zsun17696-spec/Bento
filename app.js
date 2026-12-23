@@ -143,7 +143,7 @@
         : SEED.todos,
       hits: s.hits && typeof s.hits === "object" ? s.hits : {},
       sync: {
-        repo: s.sync && typeof s.sync.repo === "string" && s.sync.repo.trim() ? s.sync.repo.trim() : "zsun17696-spec/-",
+        repo: s.sync && typeof s.sync.repo === "string" && s.sync.repo.trim() ? s.sync.repo.trim() : "zsun17696-spec/Bento",
         branch: s.sync && typeof s.sync.branch === "string" && s.sync.branch.trim() ? s.sync.branch.trim() : "main",
         path: s.sync && typeof s.sync.path === "string" && s.sync.path.trim() ? s.sync.path.trim() : "bento-data.json",
       },
