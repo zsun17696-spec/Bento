@@ -139,6 +139,7 @@
       theme: s.theme === "light" || s.theme === "dark" ? s.theme : null,
       accent: ACCENT_IDS.includes(s.accent) ? s.accent : "indigo",
       density: s.density === "compact" ? "compact" : "comfortable",
+      glass: ["standard", "clear", "full"].includes(s.glass) ? s.glass : "standard",
       wallpaper: ["aurora", "daily", "custom", "none"].includes(s.wallpaper) ? s.wallpaper : "aurora",
       wallpaperUrl: typeof s.wallpaperUrl === "string" ? s.wallpaperUrl : "",
       wallpaperLocal: !!s.wallpaperLocal,
@@ -512,6 +513,9 @@
     "更新": "Update", "打包扩展程序": "Pack extension", "开发者模式": "Developer mode", "加载已解压的扩展程序": "Load unpacked",
     "下载并解压 → 运行 install-extension.cmd → 在 chrome://extensions 开启开发者模式并加载扩展；之后点扩展图标即可一键同步书签、自动捕捉新收藏。": "Download and unzip → run install-extension.cmd → enable Developer mode and load the extension at chrome://extensions; then click the extension icon to sync bookmarks and auto-capture new ones.",
     "暗度": "Dim", "模糊": "Blur",
+    "玻璃": "Glass", "标准": "Standard", "通透": "Clear", "全透": "Full clear",
+    "切换界面透明度": "Cycle glass transparency",
+    "已切换为全透模式": "Full transparent mode on", "已切换为通透模式": "Clear mode on", "已切换为标准模式": "Standard mode on",
     "整理未分类": "Tidy uncategorized", "按规则归类「导入」": "Auto-sort \"Import\"", "没有需要整理的网站": "Nothing to tidy",
     "从常用移除": "Remove from Frequent", "已调整常用顺序": "Frequent order updated",
     "Ctrl+Enter 用搜索引擎搜索": "Ctrl+Enter to search with the engine",
@@ -655,6 +659,9 @@
   function applyDensity() {
     document.body.classList.toggle("compact", state.density === "compact");
   }
+  function applyGlass() {
+    document.body.dataset.glass = state.glass || "standard";
+  }
   function wallpaperUrl() {
     const wp = state.wallpaper || "aurora";
     if (wp === "daily") return `https://picsum.photos/seed/bento-${new Date().toISOString().slice(0, 10)}/1920/1200`;
@@ -742,6 +749,14 @@
     renderDensitySeg();
     save();
     toast(state.density === "compact" ? "紧凑模式" : "舒适模式");
+  }
+  function cycleGlass() {
+    const order = ["standard", "clear", "full"];
+    state.glass = order[(order.indexOf(state.glass || "standard") + 1) % order.length];
+    applyGlass();
+    renderGlassSeg();
+    save();
+    toast(state.glass === "full" ? "已切换为全透模式" : state.glass === "clear" ? "已切换为通透模式" : "已切换为标准模式");
   }
   function cycleWallpaper() {
     const order = ["aurora", "daily", "custom", "none"];
@@ -2581,6 +2596,7 @@
   }
   function updateAllSegs() {
     updateSeg($("densitySeg"));
+    updateSeg($("glassSeg"));
     updateSeg($("wallpaperSeg"));
   }
   window.addEventListener("resize", updateAllSegs);
@@ -2588,6 +2604,12 @@
     const seg = $("densitySeg");
     if (!seg) return;
     seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.density === state.density));
+    updateSeg(seg);
+  }
+  function renderGlassSeg() {
+    const seg = $("glassSeg");
+    if (!seg) return;
+    seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.glass === (state.glass || "standard")));
     updateSeg(seg);
   }
   function renderWallpaperSeg() {
@@ -2623,6 +2645,15 @@
     applyDensity();
     renderDensitySeg();
     save();
+  });
+  $("glassSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-glass]");
+    if (!btn) return;
+    state.glass = btn.dataset.glass;
+    applyGlass();
+    renderGlassSeg();
+    save();
+    toast(state.glass === "full" ? "已切换为全透模式" : state.glass === "clear" ? "已切换为通透模式" : "已切换为标准模式");
   });
   $("wallpaperSeg").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-wp]");
@@ -2778,6 +2809,7 @@
   function refreshAll() {
     applyTheme();
     applyDensity();
+    applyGlass();
     applyWallpaper();
     renderEngine();
     renderSidebar();
@@ -2791,6 +2823,7 @@
     $("wpUrlInput").value = state.wallpaperUrl || "";
     renderAccentRow($("accentRow"));
     renderDensitySeg();
+    renderGlassSeg();
     renderWallpaperSeg();
     translateDOM(document.body);
     renderAccountUI();
@@ -2806,6 +2839,7 @@
     $("wpUrlInput").value = state.wallpaperUrl || "";
     renderAccentRow($("accentRow"));
     renderDensitySeg();
+    renderGlassSeg();
     renderWallpaperSeg();
     syncMsg("");
     renderAccountUI();
@@ -3083,6 +3117,7 @@
       { kind: "action", title: "打开汇率", meta: "导航", run: () => go({ type: "fx" }) },
       { kind: "action", title: "切换深浅色", meta: "外观", run: () => toggleTheme() },
       { kind: "action", title: "切换紧凑 / 舒适密度", meta: "外观", run: toggleDensity },
+      { kind: "action", title: "切换界面透明度", meta: "外观", run: cycleGlass },
       { kind: "action", title: "切换背景", meta: "外观", run: cycleWallpaper },
       { kind: "action", title: "切换编辑模式", meta: "操作", run: () => setEditing(!editing) },
       { kind: "action", title: "添加网站", meta: "操作", run: () => openSiteDialog((state.categories[0] || {}).id, null) },
@@ -3358,6 +3393,7 @@
     renderSidebar();
     renderView();
     renderDensitySeg();
+    renderGlassSeg();
     renderWallpaperSeg();
     translateDOM(document.body);
     tick();
@@ -3419,6 +3455,7 @@
   $("langBtn").setAttribute("aria-label", $("langBtn").title);
   applyTheme();
   applyDensity();
+  applyGlass();
   if (state.wallpaper === "custom" && state.wallpaperLocal) {
     idbGet(wallpaperKey()).then((data) => {
       if (data) { localWallpaper = data; if (state.wallpaper === "custom" && state.wallpaperLocal) applyWallpaper(); }

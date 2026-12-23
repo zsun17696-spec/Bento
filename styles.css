@@ -74,6 +74,83 @@
   --scroll: rgba(20, 24, 36, .2);
 }
 
+/* ── glass transparency modes ─────────────────────────── */
+body[data-glass="clear"] {
+  --window-bg: rgba(14, 16, 26, .26);
+  --side-bg: rgba(255, 255, 255, .02);
+  --toolbar-bg: rgba(14, 16, 26, .16);
+  --panel: rgba(255, 255, 255, .035);
+  --panel-strong: rgba(255, 255, 255, .06);
+  --panel-hover: rgba(255, 255, 255, .09);
+  --line: rgba(255, 255, 255, .12);
+}
+[data-theme="light"] body[data-glass="clear"] {
+  --window-bg: rgba(255, 255, 255, .3);
+  --side-bg: rgba(255, 255, 255, .14);
+  --toolbar-bg: rgba(255, 255, 255, .16);
+  --panel: rgba(255, 255, 255, .32);
+  --panel-strong: rgba(255, 255, 255, .5);
+  --panel-hover: rgba(255, 255, 255, .62);
+}
+body[data-glass="full"] {
+  --window-bg: transparent;
+  --side-bg: transparent;
+  --toolbar-bg: transparent;
+  --panel: transparent;
+  --panel-strong: rgba(255, 255, 255, .06);
+  --panel-hover: rgba(255, 255, 255, .1);
+  --line: rgba(255, 255, 255, .16);
+  --line-hot: rgba(255, 255, 255, .32);
+  --card-hi: rgba(255, 255, 255, .16);
+}
+[data-theme="light"] body[data-glass="full"] {
+  --panel-strong: rgba(255, 255, 255, .35);
+  --panel-hover: rgba(255, 255, 255, .55);
+  --line: rgba(20, 24, 36, .16);
+  --line-hot: rgba(20, 24, 36, .3);
+  --card-hi: rgba(255, 255, 255, .7);
+}
+body[data-glass="full"] .window,
+body[data-glass="full"] .sidebar,
+body[data-glass="full"] .toolbar,
+body[data-glass="full"] .card,
+body[data-glass="full"] .tile,
+body[data-glass="full"] .freq-tile {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body[data-glass="full"] .window,
+body[data-glass="full"] .sidebar,
+body[data-glass="full"] .toolbar,
+body[data-glass="full"] .card,
+body[data-glass="full"] .tile,
+body[data-glass="full"] .freq-tile,
+body[data-glass="full"] .freq-add {
+  background: transparent;
+}
+body[data-glass="full"] .card {
+  box-shadow: inset 0 1px 0 var(--card-hi), 0 2px 10px rgba(0, 0, 0, .08);
+}
+body[data-glass="full"] .tile,
+body[data-glass="full"] .freq-tile {
+  box-shadow: inset 0 1px 0 var(--card-hi), 0 2px 10px rgba(0, 0, 0, .08);
+}
+body[data-glass="full"] .tile:hover,
+body[data-glass="full"] .freq-tile:hover {
+  background: var(--panel-hover);
+}
+body[data-glass="full"] .freq-tile.drop-before { box-shadow: -4px 0 0 -1px var(--accent); }
+body[data-glass="full"] .freq-tile.drop-after { box-shadow: 4px 0 0 -1px var(--accent); }
+body[data-glass="full"] .tile.search-active { box-shadow: 0 0 0 5px var(--accent-soft); }
+body[data-glass="full"] .side-filter,
+body[data-glass="full"] .toolbar-search {
+  background: rgba(255, 255, 255, .05);
+}
+[data-theme="light"] body[data-glass="full"] .side-filter,
+[data-theme="light"] body[data-glass="full"] .toolbar-search {
+  background: rgba(255, 255, 255, .35);
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body {
