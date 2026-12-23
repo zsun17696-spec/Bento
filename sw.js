@@ -1,4 +1,4 @@
-const CACHE = "bento-v4";
+const CACHE = "bento-v5";
 const ASSETS = [
   "./",
   "./index.html",
