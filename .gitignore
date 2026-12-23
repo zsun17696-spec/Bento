@@ -1,5 +1,7 @@
 .commandcode/
 _archive/
+.tmp-test/
+scripts/bookmarks-report.txt
 *.log
 .DS_Store
 Thumbs.db
