@@ -41,6 +41,7 @@
 
 ## 使用与部署
 
+- 在线地址：https://zsun17696-spec.github.io/Bento/
 1. 本地：双击 `index.html`（建议 Chrome / Edge）
 2. GitHub Pages：仓库 `Settings → Pages → Source 选 Deploy from a branch → main / (root)`，保存后访问 `https://<用户名>.github.io/<仓库名>/`
 3. 部署到 Pages 后，可在手机/电脑浏览器里「安装为应用」；离线也能打开
