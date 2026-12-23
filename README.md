@@ -68,7 +68,8 @@ node scripts/sync-chrome-bookmarks.mjs --profile "Profile 1"
 - `scripts/sync-chrome-bookmarks.mjs` — 书签整理脚本
 - `scripts/local-server.mjs` / `start-local.cmd` — 本地托管 + 一键扫描 Chrome 书签服务
 - `extension/` — Chrome 书签同步扩展（清单、后台、内容脚本、弹窗）
-- `bento-extension.zip` — 扩展压缩包；网站侧边栏下载图标、登录页链接、设置 → 浏览器扩展、命令面板均可直接下载
+- `installer/` — Windows 一键准备脚本 `install-extension.cmd` 与安装说明
+- `bento-extension.zip` — 扩展安装包（含 `install-extension.cmd`、`README.txt`、`extension/`）；网站侧边栏下载图标、登录页链接、设置 → 浏览器扩展、命令面板都会打开 3 步安装引导并下载
 - `preview.png` — 截图；`_archive/` — 旧主题文件（未跟踪）
 
 ## 说明

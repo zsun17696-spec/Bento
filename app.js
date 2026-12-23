@@ -497,7 +497,20 @@
     "显示名称": "Display name", "本地扫描或选择文件": "Local scan or choose file",
     "浏览器扩展": "Browser extension", "下载 Chrome 扩展": "Download Chrome extension", "解压后加载": "Unzip, then load unpacked",
     "下载 Chrome 扩展 · 一键同步书签": "Download Chrome extension · one-click bookmark sync",
-    "下载并解压 → 打开 chrome://extensions 开启开发者模式 → 加载已解压的扩展程序 → 选择解压后的文件夹；之后点扩展图标即可一键同步书签、自动捕捉新收藏。": "Download and unzip → open chrome://extensions, enable Developer mode → Load unpacked → choose the unzipped folder. Then click the extension icon to sync bookmarks and auto-capture new ones.",
+    "3 步安装引导": "3-step install guide",
+    "安装 Chrome 扩展": "Install Chrome extension",
+    "装好后可一键同步 Chrome 书签，并自动捕捉新收藏。只需手动加载一次。": "One-click sync Chrome bookmarks and auto-capture new ones. Just load it once manually.",
+    "下载扩展压缩包": "Download extension zip", "复制扩展路径": "Copy extension path", "复制 chrome://extensions/": "Copy chrome://extensions/",
+    "下载并解压": "Download and unzip",
+    "下载 bento-extension.zip 并解压，双击运行里面的 install-extension.cmd：它会自动复制扩展文件、复制路径并打开扩展页面。": "Download and unzip bento-extension.zip, then run install-extension.cmd: it copies the extension files, copies the path and opens the extensions page.",
+    "打开开发者模式": "Enable Developer mode",
+    "在打开的 chrome://extensions/ 页面右上角，打开「开发者模式」开关。": "On the chrome://extensions/ page, turn on the Developer mode switch at the top right.",
+    "加载扩展": "Load the extension",
+    "点左上角「加载已解压的扩展程序」，在文件夹选择框地址栏按 Ctrl+V 粘贴路径回车，选择该文件夹；然后刷新 Bento 页面，点工具栏的 Bento 图标即可同步。": "Click Load unpacked at the top left, press Ctrl+V in the folder dialog to paste the path and press Enter; then refresh Bento and click the Bento icon in the toolbar to sync.",
+    "不想运行脚本也可以：解压后手动选择里面的 extension 文件夹加载。Chrome 不允许网页直接安装扩展，所以需要这一次手动加载。": "You can skip the script: unzip and manually load the extension folder. Chrome does not allow websites to install extensions directly, so this one manual load is required.",
+    "已开始下载扩展压缩包": "Extension zip download started", "已复制扩展路径": "Extension path copied", "已复制扩展页面地址": "Extensions page address copied",
+    "更新": "Update", "打包扩展程序": "Pack extension", "开发者模式": "Developer mode", "加载已解压的扩展程序": "Load unpacked",
+    "下载并解压 → 运行 install-extension.cmd → 在 chrome://extensions 开启开发者模式并加载扩展；之后点扩展图标即可一键同步书签、自动捕捉新收藏。": "Download and unzip → run install-extension.cmd → enable Developer mode and load the extension at chrome://extensions; then click the extension icon to sync bookmarks and auto-capture new ones.",
     "暗度": "Dim", "模糊": "Blur",
     "整理未分类": "Tidy uncategorized", "按规则归类「导入」": "Auto-sort \"Import\"", "没有需要整理的网站": "Nothing to tidy",
     "从常用移除": "Remove from Frequent", "已调整常用顺序": "Frequent order updated",
@@ -2474,14 +2487,28 @@
     importBookmarkText(text);
   }
 
-  function downloadExtension() {
-    const a = document.createElement("a");
-    a.href = "./bento-extension.zip";
-    a.download = "bento-extension.zip";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+  const extDlg = $("extDlg");
+  function openExtGuide() {
+    if (!extDlg) return;
+    translateDOM(extDlg);
+    extDlg.showModal();
   }
+  $("extSideLink").addEventListener("click", openExtGuide);
+  $("authExtBtn").addEventListener("click", openExtGuide);
+  $("extDownloadBtn").addEventListener("click", () => {
+    if (menuDlg.open) menuDlg.close();
+    openExtGuide();
+  });
+  $("extClose").addEventListener("click", () => extDlg.close());
+  $("extZipBtn").addEventListener("click", () => toast("已开始下载扩展压缩包"));
+  $("extCopyPath").addEventListener("click", async () => {
+    const ok = await copyText("%LOCALAPPDATA%\\BentoExtension");
+    toast(ok ? "已复制扩展路径" : "复制失败");
+  });
+  $("extCopyUrl").addEventListener("click", async () => {
+    const ok = await copyText("chrome://extensions/");
+    toast(ok ? "已复制扩展页面地址" : "复制失败");
+  });
   function exportData() {
     const payload = { ...state, exportedAt: new Date().toISOString() };
     download(`bento-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2));
@@ -3064,7 +3091,7 @@
       { kind: "action", title: "导出 JSON 备份", meta: "数据", run: exportData },
       { kind: "action", title: "重新导入书签预设", meta: "数据", run: reloadPreset },
       { kind: "action", title: "整理未分类", meta: "数据", run: tidyUncategorized },
-      { kind: "action", title: "下载 Chrome 扩展", meta: "工具", run: downloadExtension },
+      { kind: "action", title: "下载 Chrome 扩展", meta: "工具", run: openExtGuide },
       { kind: "action", title: "上传数据到 GitHub", meta: "同步", run: syncPush },
       { kind: "action", title: "从 GitHub 拉取数据", meta: "同步", run: syncPull },
       { kind: "action", title: "刷新天气与汇率", meta: "工具", run: () => { loadWeather(true); loadFx(true); } },
