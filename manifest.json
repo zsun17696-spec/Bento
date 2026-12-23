@@ -1,0 +1,14 @@
+{
+  "name": "Bento · 我的工具台",
+  "short_name": "Bento",
+  "description": "个人导航站与工作台：书签、搜索、待办、便签、天气、工具箱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07080b",
+  "theme_color": "#07080b",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

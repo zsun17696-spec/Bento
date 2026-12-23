@@ -4,325 +4,15 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark light" />
+<meta name="theme-color" content="#07080b" />
 <title>Bento · 我的工具台</title>
-<style>
-  :root {
-    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
-    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
-    --r: 22px;
-    --ease: cubic-bezier(.23, 1, .32, 1);
-  }
-  [data-theme="dark"] {
-    --bg: #07080b;
-    --panel: rgba(255, 255, 255, .045);
-    --panel-strong: rgba(255, 255, 255, .07);
-    --panel-hover: rgba(255, 255, 255, .075);
-    --line: rgba(255, 255, 255, .08);
-    --line-hot: rgba(255, 255, 255, .16);
-    --ink: #eef0f8;
-    --ink-2: #a8aec2;
-    --muted: #767e94;
-    --faint: #4f5668;
-    --accent: #8f9fff;
-    --accent-soft: rgba(143, 159, 255, .15);
-    --mint: #5ee3b0;
-    --amber: #ffc46b;
-    --red: #ff8095;
-    --shadow: 0 18px 46px rgba(0, 0, 0, .45);
-    --orb-a: rgba(94, 116, 255, .22);
-    --orb-b: rgba(94, 227, 176, .13);
-    --orb-c: rgba(255, 128, 149, .1);
-  }
-  [data-theme="light"] {
-    --bg: #f1f0eb;
-    --panel: rgba(255, 255, 255, .74);
-    --panel-strong: rgba(255, 255, 255, .92);
-    --panel-hover: rgba(255, 255, 255, .95);
-    --line: rgba(22, 24, 32, .075);
-    --line-hot: rgba(22, 24, 32, .16);
-    --ink: #20222a;
-    --ink-2: #575c6b;
-    --muted: #858a99;
-    --faint: #b0b3bd;
-    --accent: #5b5bd6;
-    --accent-soft: rgba(91, 91, 214, .1);
-    --mint: #067647;
-    --amber: #a85a08;
-    --red: #c81e1e;
-    --shadow: 0 18px 44px rgba(31, 33, 48, .1);
-    --orb-a: rgba(120, 130, 255, .2);
-    --orb-b: rgba(94, 227, 176, .18);
-    --orb-c: rgba(255, 150, 160, .12);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { min-height: 100%; }
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-ui);
-    font-size: 14px;
-    -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
-  }
-  button, input, textarea, select { font: inherit; color: inherit; }
-  button { cursor: pointer; border: 0; background: none; }
-  a { color: inherit; text-decoration: none; }
-  svg { display: block; }
-
-  .orbs { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-  .orb { position: absolute; border-radius: 50%; filter: blur(90px); }
-  .orb.a { width: 52vw; height: 52vw; left: -12vw; top: -18vw; background: var(--orb-a); }
-  .orb.b { width: 42vw; height: 42vw; right: -10vw; top: 8vh; background: var(--orb-b); }
-  .orb.c { width: 36vw; height: 36vw; left: 28vw; bottom: -22vw; background: var(--orb-c); }
-
-  .shell { position: relative; z-index: 1; max-width: 1420px; margin: 0 auto; padding: 20px 26px 52px; }
-
-  /* ── top bar ─────────────────────────────────────────── */
-  .topbar { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
-  .brand { display: flex; align-items: center; gap: 10px; flex: none; }
-  .brand-mark {
-    width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
-    background: linear-gradient(145deg, var(--accent), #b18bff);
-    color: #fff; font-weight: 800; font-size: 15px;
-    box-shadow: 0 6px 18px rgba(120, 130, 255, .35);
-  }
-  .brand-name { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
-  .brand-name small { display: block; font-size: 10.5px; font-weight: 400; color: var(--muted); letter-spacing: .02em; }
-
-  .search {
-    flex: 1 1 auto; min-width: 0; max-width: 760px; margin: 0 auto; position: relative;
-    display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px 0 14px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-    backdrop-filter: blur(18px); transition: border-color .2s var(--ease), box-shadow .2s var(--ease), background .2s;
-  }
-  .search:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 0 4px var(--accent-soft); background: var(--panel-strong); }
-  .search > svg { width: 17px; height: 17px; color: var(--muted); flex: none; }
-  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font-size: 13.5px; }
-  .search input::placeholder { color: var(--muted); }
-  .kbd {
-    font-family: var(--font-mono); font-size: 10.5px; color: var(--muted);
-    border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px;
-    padding: 2px 6px; white-space: nowrap;
-  }
-  .engine {
-    display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px;
-    border-radius: 9px; background: var(--panel-strong); border: 1px solid var(--line);
-    font-size: 12px; color: var(--ink-2); white-space: nowrap; transition: .16s;
-  }
-  .engine:hover { border-color: var(--line-hot); color: var(--ink); }
-  .engine svg { width: 11px; height: 11px; }
-
-  .top-actions { display: flex; gap: 8px; flex: none; }
-  .icon-btn {
-    width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
-    background: var(--panel); border: 1px solid var(--line); color: var(--ink-2);
-    backdrop-filter: blur(14px); transition: .16s var(--ease);
-  }
-  .icon-btn:hover { background: var(--panel-hover); border-color: var(--line-hot); color: var(--ink); transform: translateY(-1px); }
-  .icon-btn svg { width: 17px; height: 17px; }
-  .icon-btn.on { background: var(--accent); border-color: transparent; color: #fff; box-shadow: 0 6px 16px var(--accent-soft); }
-  .icon-btn.hidden { display: none; }
-
-  /* ── bento grid ──────────────────────────────────────── */
-  .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; grid-auto-flow: dense; }
-  .contents { display: contents; }
-  .card {
-    position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
-    padding: 18px 18px 16px; backdrop-filter: blur(20px) saturate(130%);
-    transition: border-color .2s var(--ease), transform .2s var(--ease), box-shadow .2s var(--ease), background .2s;
-    min-width: 0;
-  }
-  .card:hover { border-color: var(--line-hot); }
-  .span-3 { grid-column: span 3; }
-  .span-4 { grid-column: span 4; }
-  .span-5 { grid-column: span 5; }
-  .span-6 { grid-column: span 6; }
-
-  .card-head { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
-  .card-title { font-size: 13px; font-weight: 600; letter-spacing: -.005em; }
-  .card-title span { color: var(--muted); font-weight: 400; margin-left: 6px; font-size: 11.5px; }
-  .card-head .spacer { margin-left: auto; }
-  .cat-dot { width: 9px; height: 9px; border-radius: 99px; flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 12%, transparent); }
-
-  /* ── hero ────────────────────────────────────────────── */
-  .hero { display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
-  .hero::after {
-    content: ""; position: absolute; right: -60px; bottom: -80px; width: 200px; height: 200px;
-    border-radius: 50%; background: radial-gradient(circle, var(--accent-soft), transparent 70%); pointer-events: none;
-  }
-  .hello { font-size: 13px; color: var(--muted); }
-  .hello b { color: var(--ink-2); font-weight: 500; }
-  .clock { font-size: clamp(44px, 4.6vw, 58px); font-weight: 650; letter-spacing: -.045em; line-height: 1.05; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
-  .clock small { font-size: .32em; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
-  .date { font-size: 12.5px; color: var(--ink-2); }
-  .hero-stats { display: flex; gap: 18px; margin-top: 16px; }
-  .stat { font-size: 11.5px; color: var(--muted); }
-  .stat b { display: block; font-size: 17px; color: var(--ink); font-weight: 600; letter-spacing: -.02em; margin-bottom: 1px; }
-
-  /* ── weather ─────────────────────────────────────────── */
-  .weather { display: flex; flex-direction: column; }
-  .weather-main { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
-  .weather-icon { width: 46px; height: 46px; color: var(--accent); flex: none; }
-  .weather-temp { font-size: 34px; font-weight: 600; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
-  .weather-temp sup { font-size: .42em; font-weight: 500; vertical-align: 12px; color: var(--muted); }
-  .weather-desc { font-size: 12px; color: var(--ink-2); margin-top: 3px; }
-  .weather-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); padding-top: 12px; }
-  .weather-foot button { color: var(--accent); font-size: 11.5px; }
-  .weather-skeleton { height: 82px; border-radius: 12px; background: linear-gradient(90deg, var(--panel-strong) 25%, var(--panel-hover) 37%, var(--panel-strong) 63%); background-size: 400% 100%; animation: shimmer 1.6s ease infinite; }
-  @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
-
-  /* ── todo ────────────────────────────────────────────── */
-  .todo-list { display: flex; flex-direction: column; gap: 1px; margin: 2px -7px 0; max-height: 224px; overflow: auto; }
-  .todo-item { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 9px; font-size: 13px; color: var(--ink-2); }
-  .todo-item:hover { background: var(--panel-hover); }
-  .todo-check {
-    width: 16px; height: 16px; border-radius: 5px; border: 1.4px solid var(--line-hot);
-    display: grid; place-items: center; flex: none; color: transparent; transition: .15s;
-  }
-  .todo-check svg { width: 10px; height: 10px; }
-  .todo-item.done .todo-check { background: var(--mint); border-color: var(--mint); color: var(--bg); }
-  .todo-item.done .todo-text { color: var(--faint); text-decoration: line-through; }
-  .todo-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .todo-del { opacity: 0; color: var(--muted); font-size: 16px; line-height: 1; padding: 0 3px; transition: .15s; }
-  .todo-item:hover .todo-del { opacity: 1; }
-  .todo-del:hover { color: var(--red); }
-  .todo-add { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel-strong); border: 1px solid transparent; transition: .16s; }
-  .todo-add:focus-within { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-  .todo-add svg { width: 14px; height: 14px; color: var(--muted); flex: none; }
-  .todo-add input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font-size: 12.5px; }
-  .todo-add input::placeholder { color: var(--muted); }
-  .empty-note { font-size: 12px; color: var(--faint); padding: 10px 2px; }
-
-  /* ── notes ───────────────────────────────────────────── */
-  .notes textarea {
-    width: 100%; min-height: 150px; resize: vertical; background: none; border: 0; outline: 0;
-    color: var(--ink-2); font-size: 13px; line-height: 1.75;
-  }
-  .notes textarea::placeholder { color: var(--muted); }
-  .saved-hint { font-size: 10.5px; color: var(--mint); opacity: 0; transition: opacity .2s; }
-  .saved-hint.show { opacity: 1; }
-
-  /* ── categories / sites ──────────────────────────────── */
-  .cat.empty { display: none; }
-  .no-results { grid-column: span 12; text-align: center; padding: 34px; font-size: 13px; color: var(--muted); }
-  .sites { display: flex; flex-direction: column; gap: 1px; margin: 4px -8px -6px; min-height: 8px; }
-  .site { display: flex; align-items: center; gap: 2px; border-radius: 10px; position: relative; transition: background .14s; }
-  .site:hover { background: var(--panel-hover); }
-  .site-main { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 7px 8px; color: var(--ink-2); border-radius: 10px; }
-  .site-main:hover { color: var(--ink); }
-  .site .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .site .host { margin-left: auto; font-size: 10.5px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 42%; }
-  .fav, .site img { width: 19px; height: 19px; border-radius: 5.5px; flex: none; }
-  .fav { display: none; place-items: center; font-size: 10px; font-weight: 700; color: #fff; background: linear-gradient(145deg, var(--accent), #b18bff); }
-  .site .row-btn { opacity: 0; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); flex: none; transition: .14s; }
-  .site:hover .row-btn { opacity: 1; }
-  .site .row-btn:hover { background: var(--panel-strong); color: var(--ink); }
-  .site .row-btn svg { width: 13px; height: 13px; }
-  .site .row-btn.del:hover { color: var(--red); }
-  .cat-actions { display: none; align-items: center; gap: 2px; margin-left: auto; }
-  .cat-actions .row-btn { opacity: 1; }
-  body.editing .cat-actions { display: flex; }
-  body.editing .site .row-btn { opacity: 1; }
-  body.editing .site { outline: 1px dashed transparent; }
-  body.editing .site:hover { outline-color: var(--line-hot); }
-  .site.dragging { opacity: .35; }
-  .site.drop-before::before { content: ""; position: absolute; left: 8px; right: 8px; top: -3px; height: 2px; border-radius: 2px; background: var(--accent); }
-  .sites.drop-end::after { content: ""; display: block; height: 2px; margin: 0 8px; border-radius: 2px; background: var(--accent); }
-  .cat-add {
-    width: 100%; margin-top: 8px; padding: 7px; border-radius: 9px; border: 1px dashed var(--line-hot);
-    font-size: 12px; color: var(--muted); display: none;
-  }
-  body.editing .cat-add { display: block; }
-  .cat-add:hover { color: var(--accent); border-color: var(--accent); }
-
-  .recent { grid-column: span 9; }
-  #recentList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 18px; }
-  [data-theme="dark"] .site img, [data-theme="dark"] .recent-row img { background: rgba(255, 255, 255, .9); }
-  .recent-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 9px; font-size: 12.5px; color: var(--ink-2); min-width: 0; }
-  .recent-row:hover { background: var(--panel-hover); color: var(--ink); }
-  .recent-row .rank { font-family: var(--font-mono); font-size: 10.5px; color: var(--faint); width: 16px; flex: none; }
-  .recent-row img, .recent-row .fav { width: 17px; height: 17px; border-radius: 5px; }
-  .recent-row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .recent-row .count { font-size: 10.5px; color: var(--faint); }
-
-  /* ── dialogs / toast ─────────────────────────────────── */
-  dialog {
-    border: 1px solid var(--line); border-radius: 18px; background: var(--bg);
-    color: var(--ink); padding: 0; width: min(420px, calc(100vw - 32px));
-    box-shadow: var(--shadow); backdrop-filter: blur(30px);
-  }
-  dialog::backdrop { background: rgba(4, 5, 8, .55); backdrop-filter: blur(4px); }
-  .dlg-body { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
-  .dlg-title { font-size: 15px; font-weight: 600; }
-  .field { display: flex; flex-direction: column; gap: 6px; }
-  .field > span { font-size: 11.5px; color: var(--muted); }
-  .field input, .field select {
-    height: 38px; padding: 0 11px; border-radius: 10px; background: var(--panel);
-    border: 1px solid var(--line); outline: 0; font-size: 13px;
-  }
-  .field input:focus, .field select:focus { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .field select option { background: var(--bg); }
-  .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
-  .btn { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 12.5px; background: var(--panel); border: 1px solid var(--line); color: var(--ink-2); }
-  .btn:hover { background: var(--panel-hover); color: var(--ink); }
-  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
-  .btn.primary:hover { filter: brightness(1.08); }
-  .btn.danger { color: var(--red); }
-  .dlg-section { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .dlg-section:first-of-type { border-top: 0; padding-top: 0; }
-  .dlg-section h4 { font-size: 11.5px; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
-  .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 10px; font-size: 13px; color: var(--ink-2); text-align: left; }
-  .menu-item:hover { background: var(--panel-hover); color: var(--ink); }
-  .menu-item svg { width: 15px; height: 15px; color: var(--muted); flex: none; }
-  .menu-item .hint { margin-left: auto; font-size: 10.5px; color: var(--faint); }
-  .shortcuts { display: grid; grid-template-columns: 1fr auto; gap: 7px 14px; font-size: 12px; color: var(--ink-2); }
-  .shortcuts .kbd { justify-self: end; }
-  .city-row { display: flex; gap: 8px; }
-  .city-row input { flex: 1; height: 36px; padding: 0 11px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); outline: 0; font-size: 13px; }
-
-  .toast {
-    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 14px);
-    background: var(--panel-strong); color: var(--ink); border: 1px solid var(--line);
-    padding: 10px 16px; border-radius: 12px; font-size: 12.5px; box-shadow: var(--shadow);
-    opacity: 0; pointer-events: none; transition: .22s var(--ease); z-index: 50;
-    backdrop-filter: blur(20px);
-  }
-  .toast.show { opacity: 1; transform: translate(-50%, 0); }
-
-  .hidden { display: none !important; }
-
-  @media (max-width: 1180px) {
-    .bento { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .span-5, .span-4, .span-6 { grid-column: span 3; }
-    .hero { grid-column: span 3; }
-    .weather { grid-column: span 3; }
-    .recent { grid-column: span 3; }
-    .notes { grid-column: span 3; }
-    #recentList { grid-template-columns: 1fr 1fr; }
-    .search { max-width: none; }
-  }
-  @media (max-width: 900px) {
-    #recentList { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 860px) {
-    .shell { padding: 16px 16px 40px; }
-    .brand-name { display: none; }
-    .kbd { display: none; }
-    .topbar { gap: 10px; }
-    .search { height: 42px; }
-  }
-  @media (max-width: 720px) {
-    .bento { grid-template-columns: 1fr; }
-    .span-3, .span-4, .span-5, .span-6, .span-12, .hero, .weather, .recent { grid-column: span 1; }
-    .search .engine { display: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    * { animation: none !important; transition: none !important; }
-  }
-</style>
+<link rel="icon" type="image/png" href="./icons/icon-192.png" />
+<link rel="apple-touch-icon" href="./icons/icon-192.png" />
+<link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-<div class="orbs"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
+<div class="wallpaper" id="wallpaper"></div>
+<div class="orbs" id="orbs"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
 
 <div class="shell">
   <header class="topbar">
@@ -338,10 +28,13 @@
         <span id="engineLabel">必应</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 10 5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <span class="kbd">Ctrl K</span>
+      <span class="kbd">/</span>
     </div>
 
     <div class="top-actions">
+      <button class="icon-btn" id="cmdkBtn" title="命令面板 (Ctrl+K)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m8 9.5 2 2-2 2M12.5 13.5H16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <button class="icon-btn hidden" id="addCatBtn" title="新建分类">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
       </button>
@@ -351,7 +44,7 @@
       <button class="icon-btn" id="themeBtn" title="切换深浅色">
         <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linejoin="round"/></svg>
       </button>
-      <button class="icon-btn" id="menuBtn" title="更多">
+      <button class="icon-btn" id="menuBtn" title="设置">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
       </button>
     </div>
@@ -374,8 +67,8 @@
     <section class="card weather span-3" id="weatherCard" aria-live="polite">
       <div class="card-head">
         <div class="card-title">天气 <span id="weatherCity">北京</span></div>
-        <button class="spacer icon-btn" id="weatherRefresh" style="width:26px;height:26px;border-radius:8px" title="刷新天气">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px"><path d="M20 11a8 8 0 1 0-2.3 5.7" stroke-linecap="round"/><path d="M20 4v7h-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <button class="spacer icon-btn mini" id="weatherRefresh" title="刷新天气">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7" stroke-linecap="round"/><path d="M20 4v7h-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
       <div id="weatherBody"><div class="weather-skeleton"></div></div>
@@ -409,6 +102,72 @@
       </div>
       <div id="recentList"></div>
     </section>
+
+    <section class="card pomo span-3" id="pomoCard">
+      <div class="card-head">
+        <div class="card-title">专注 <span id="pomoMode">专注 25 分钟</span></div>
+        <button class="spacer icon-btn mini" id="pomoReset" title="重置计时">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 1 0 2.4-5.7" stroke-linecap="round"/><path d="M4 4v5h5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="pomo-time" id="pomoTime">25:00</div>
+      <div class="pomo-bar"><i id="pomoBar"></i></div>
+      <div class="pomo-actions">
+        <button class="btn primary" id="pomoToggle">开始</button>
+        <button class="btn" id="pomoSwitch">休息 5 分钟</button>
+      </div>
+    </section>
+
+    <section class="card toolbox span-6">
+      <div class="card-head">
+        <div class="card-title">工具箱</div>
+        <div class="tool-tabs" id="toolTabs">
+          <button data-tool="calc" class="on">计算器</button>
+          <button data-tool="json">JSON</button>
+          <button data-tool="b64">Base64</button>
+          <button data-tool="ts">时间戳</button>
+        </div>
+      </div>
+      <div class="tool-pane" data-pane="calc">
+        <input id="calcInput" placeholder="输入算式，如 (1280*1.08)/3，回车计算" autocomplete="off" />
+        <div class="tool-result" id="calcResult">= 0</div>
+      </div>
+      <div class="tool-pane hidden" data-pane="json">
+        <textarea id="jsonInput" placeholder="粘贴 JSON 文本…"></textarea>
+        <div class="tool-row">
+          <button class="btn" id="jsonFormat">格式化</button>
+          <button class="btn" id="jsonMinify">压缩</button>
+          <button class="btn" id="jsonCopy">复制</button>
+          <span class="tool-msg" id="jsonMsg"></span>
+        </div>
+      </div>
+      <div class="tool-pane hidden" data-pane="b64">
+        <textarea id="b64Input" placeholder="输入要编码或解码的文本…"></textarea>
+        <div class="tool-row">
+          <button class="btn" id="b64Encode">编码</button>
+          <button class="btn" id="b64Decode">解码</button>
+          <button class="btn" id="b64Copy">复制</button>
+          <span class="tool-msg" id="b64Msg"></span>
+        </div>
+      </div>
+      <div class="tool-pane hidden" data-pane="ts">
+        <div class="tool-row">
+          <input id="tsInput" placeholder="时间戳或日期，如 1735689600 / 2025-01-01" autocomplete="off" />
+          <button class="btn primary" id="tsConvert">转换</button>
+        </div>
+        <div class="tool-result mono" id="tsResult">—</div>
+      </div>
+    </section>
+
+    <section class="card fx span-3">
+      <div class="card-head">
+        <div class="card-title">汇率 <span>1 USD</span></div>
+        <button class="spacer icon-btn mini" id="fxRefresh" title="刷新汇率">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7" stroke-linecap="round"/><path d="M20 4v7h-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div id="fxBody"><div class="weather-skeleton"></div></div>
+    </section>
   </main>
 </div>
 
@@ -416,7 +175,13 @@
   <form class="dlg-body" id="siteForm" method="dialog">
     <div class="dlg-title" id="siteDlgTitle">添加网站</div>
     <label class="field"><span>名称</span><input id="fTitle" required maxlength="60" placeholder="例如 GitHub" /></label>
-    <label class="field"><span>网址</span><input id="fUrl" required placeholder="https://" /></label>
+    <label class="field">
+      <span>网址</span>
+      <div class="field-row">
+        <input id="fUrl" required placeholder="https://" />
+        <button class="btn" type="button" id="fetchTitleBtn" title="尝试自动获取网页标题">抓标题</button>
+      </div>
+    </label>
     <label class="field"><span>分类</span><select id="fCat"></select></label>
     <div class="dlg-actions">
       <button class="btn" value="cancel" formnovalidate>取消</button>
@@ -437,7 +202,7 @@
   </form>
 </dialog>
 
-<dialog id="menuDlg">
+<dialog id="menuDlg" class="menu-dlg">
   <div class="dlg-body">
     <div class="dlg-title">设置</div>
 
@@ -454,6 +219,34 @@
       <div class="city-row">
         <input id="cityInput" placeholder="例如 杭州" />
         <button class="btn primary" id="citySave">保存</button>
+      </div>
+    </div>
+
+    <div class="dlg-section">
+      <h4>外观</h4>
+      <div class="setting-line">
+        <span class="setting-label">主题色</span>
+        <div class="accent-row" id="accentRow"></div>
+      </div>
+      <div class="setting-line">
+        <span class="setting-label">密度</span>
+        <div class="seg" id="densitySeg">
+          <button data-density="comfortable">舒适</button>
+          <button data-density="compact">紧凑</button>
+        </div>
+      </div>
+      <div class="setting-line">
+        <span class="setting-label">背景</span>
+        <div class="seg" id="wallpaperSeg">
+          <button data-wp="aurora">极光</button>
+          <button data-wp="daily">每日壁纸</button>
+          <button data-wp="custom">自定义</button>
+          <button data-wp="none">无</button>
+        </div>
+      </div>
+      <div class="city-row hidden" id="wpUrlRow">
+        <input id="wpUrlInput" placeholder="https://example.com/wallpaper.jpg" />
+        <button class="btn primary" id="wpUrlSave">应用</button>
       </div>
     </div>
 
@@ -476,6 +269,11 @@
         <span class="hint">替换当前数据</span>
       </button>
       <input type="file" id="jsonFile" accept=".json" class="hidden" />
+      <button class="menu-item" id="reloadPresetBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7" stroke-linecap="round"/><path d="M20 4v7h-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        重新导入书签预设
+        <span class="hint">合并 bookmarks.js</span>
+      </button>
       <button class="menu-item" id="resetBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 13h10l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg>
         清空所有数据
@@ -483,9 +281,26 @@
     </div>
 
     <div class="dlg-section">
+      <h4>GitHub 同步</h4>
+      <div class="sync-grid">
+        <input id="syncRepo" placeholder="owner/repo" autocomplete="off" />
+        <input id="syncBranch" placeholder="分支，如 main" autocomplete="off" />
+        <input id="syncPath" placeholder="文件路径，如 bento-data.json" autocomplete="off" />
+        <input id="syncToken" type="password" placeholder="GitHub Token（需 contents 读写权限）" autocomplete="off" />
+      </div>
+      <div class="tool-row">
+        <button class="btn primary" id="syncPush">上传到仓库</button>
+        <button class="btn" id="syncPull">从仓库拉取</button>
+        <span class="tool-msg" id="syncMsg"></span>
+      </div>
+      <div class="sync-note">Token 只保存在本机浏览器里；建议使用只授权该仓库的 Fine-grained token。</div>
+    </div>
+
+    <div class="dlg-section">
       <h4>快捷键</h4>
       <div class="shortcuts">
-        <span>聚焦搜索</span><span class="kbd">Ctrl K</span>
+        <span>命令面板</span><span class="kbd">Ctrl K</span>
+        <span>聚焦搜索</span><span class="kbd">/</span>
         <span>编辑模式</span><span class="kbd">Ctrl E</span>
         <span>清空搜索 / 关闭弹窗</span><span class="kbd">Esc</span>
         <span>搜索前缀</span><span class="kbd">g / b / gh</span>
@@ -498,983 +313,20 @@
   </div>
 </dialog>
 
+<dialog id="cmdk" class="cmdk">
+  <div class="cmdk-head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
+    <input id="cmdkInput" type="text" placeholder="搜索书签，或输入动作…" autocomplete="off" spellcheck="false" />
+    <span class="kbd">Esc</span>
+  </div>
+  <div class="cmdk-list" id="cmdkList"></div>
+  <div class="cmdk-foot"><span>↑↓ 选择</span><span>↵ 打开</span><span>Esc 关闭</span></div>
+</dialog>
+
+<div class="ctx-menu hidden" id="ctxMenu" role="menu"></div>
 <div class="toast" id="toast"></div>
 
 <script src="./bookmarks.js"></script>
-<script>
-(() => {
-  "use strict";
-
-  /* ── storage ─────────────────────────────────────────── */
-  const KEY = "bento-home-v1";
-  const store = (() => {
-    try {
-      const t = "__bento_test__";
-      localStorage.setItem(t, "1");
-      localStorage.removeItem(t);
-      return localStorage;
-    } catch {
-      const m = new Map();
-      return {
-        getItem: (k) => (m.has(k) ? m.get(k) : null),
-        setItem: (k, v) => m.set(k, String(v)),
-        removeItem: (k) => m.delete(k),
-      };
-    }
-  })();
-
-  const uid = () => Math.random().toString(36).slice(2, 9);
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  const ENGINES = [
-    { id: "bing", label: "必应", url: "https://www.bing.com/search?q=", aliases: ["b", "bing", "bi"] },
-    { id: "google", label: "Google", url: "https://www.google.com/search?q=", aliases: ["g", "google"] },
-    { id: "baidu", label: "百度", url: "https://www.baidu.com/s?wd=", aliases: ["bd", "baidu"] },
-    { id: "github", label: "GitHub", url: "https://github.com/search?q=", aliases: ["gh", "github"] },
-    { id: "bilibili", label: "哔哩哔哩", url: "https://search.bilibili.com/all?keyword=", aliases: ["bili", "b站"] },
-    { id: "zhihu", label: "知乎", url: "https://www.zhihu.com/search?q=", aliases: ["zh", "zhihu"] },
-    { id: "npm", label: "npm", url: "https://www.npmjs.com/search?q=", aliases: ["npm"] },
-    { id: "mdn", label: "MDN", url: "https://developer.mozilla.org/zh-CN/search?q=", aliases: ["mdn"] },
-    { id: "youtube", label: "YouTube", url: "https://www.youtube.com/results?search_query=", aliases: ["yt", "youtube"] },
-  ];
-
-  const SEED = {
-    version: 1,
-    theme: null,
-    engine: "bing",
-    name: "liam",
-    city: "北京",
-    note: "",
-    categories: [
-      {
-        id: "ai", name: "AI 工具", items: [
-          { id: uid(), title: "ChatGPT", url: "https://chatgpt.com" },
-          { id: uid(), title: "Claude", url: "https://claude.ai" },
-          { id: uid(), title: "Gemini", url: "https://gemini.google.com" },
-          { id: uid(), title: "DeepSeek", url: "https://chat.deepseek.com" },
-          { id: uid(), title: "Kimi", url: "https://kimi.moonshot.cn" },
-          { id: uid(), title: "豆包", url: "https://www.doubao.com" },
-        ],
-      },
-      {
-        id: "dev", name: "开发", items: [
-          { id: uid(), title: "GitHub", url: "https://github.com" },
-          { id: uid(), title: "Stack Overflow", url: "https://stackoverflow.com" },
-          { id: uid(), title: "MDN", url: "https://developer.mozilla.org" },
-          { id: uid(), title: "npm", url: "https://www.npmjs.com" },
-          { id: uid(), title: "Command Code", url: "https://commandcode.ai" },
-        ],
-      },
-      {
-        id: "design", name: "设计", items: [
-          { id: uid(), title: "Figma", url: "https://www.figma.com" },
-          { id: uid(), title: "Dribbble", url: "https://dribbble.com" },
-          { id: uid(), title: "Behance", url: "https://www.behance.net" },
-          { id: uid(), title: "站酷", url: "https://www.zcool.com.cn" },
-        ],
-      },
-      {
-        id: "learn", name: "学习", items: [
-          { id: uid(), title: "掘金", url: "https://juejin.cn" },
-          { id: uid(), title: "知乎", url: "https://www.zhihu.com" },
-          { id: uid(), title: "阮一峰的网络日志", url: "https://www.ruanyifeng.com/blog/" },
-          { id: uid(), title: "LeetCode", url: "https://leetcode.cn" },
-        ],
-      },
-      {
-        id: "life", name: "生活", items: [
-          { id: uid(), title: "Bilibili", url: "https://www.bilibili.com" },
-          { id: uid(), title: "小红书", url: "https://www.xiaohongshu.com" },
-          { id: uid(), title: "淘宝", url: "https://www.taobao.com" },
-          { id: uid(), title: "豆瓣", url: "https://www.douban.com" },
-        ],
-      },
-    ],
-    todos: [{ id: uid(), text: "把常用网站整理进来", done: false }],
-    hits: {},
-  };
-
-  function normalizeState(raw) {
-    const s = raw && typeof raw === "object" ? raw : {};
-    return {
-      version: 1,
-      theme: s.theme === "light" || s.theme === "dark" ? s.theme : null,
-      engine: ENGINES.some((e) => e.id === s.engine) ? s.engine : "bing",
-      name: typeof s.name === "string" && s.name.trim() ? s.name.trim().slice(0, 16) : "liam",
-      city: typeof s.city === "string" && s.city.trim() ? s.city.trim() : "北京",
-      note: typeof s.note === "string" ? s.note : "",
-      categories: Array.isArray(s.categories)
-        ? s.categories
-            .filter((c) => c && typeof c.name === "string")
-            .map((c) => ({
-              id: typeof c.id === "string" ? c.id : uid(),
-              name: String(c.name).slice(0, 20),
-              items: Array.isArray(c.items)
-                ? c.items
-                    .filter((i) => i && typeof i.url === "string")
-                    .map((i) => ({ id: typeof i.id === "string" ? i.id : uid(), title: String(i.title || hostOf(i.url)), url: String(i.url) }))
-                : [],
-            }))
-        : SEED.categories,
-      todos: Array.isArray(s.todos)
-        ? s.todos.filter((t) => t && typeof t.text === "string").map((t) => ({ id: t.id || uid(), text: t.text, done: !!t.done }))
-        : SEED.todos,
-      hits: s.hits && typeof s.hits === "object" ? s.hits : {},
-    };
-  }
-
-  let state = (() => {
-    try {
-      const raw = store.getItem(KEY);
-      return raw ? normalizeState(JSON.parse(raw)) : normalizeState(SEED);
-    } catch {
-      return normalizeState(SEED);
-    }
-  })();
-
-  let saveTimer = null;
-  function save() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try { store.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ }
-    }, 120);
-  }
-
-  /* ── helpers ─────────────────────────────────────────── */
-  function hostOf(url) {
-    try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
-  }
-  function safeUrl(input) {
-    let s = String(input || "").trim();
-    if (!s) return null;
-    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = "https://" + s;
-    try {
-      const u = new URL(s);
-      if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-      if (!u.hostname.includes(".")) return null;
-      return u.href;
-    } catch { return null; }
-  }
-  function looksLikeUrl(s) {
-    return !/\s/.test(s) && (/^https?:\/\//i.test(s) || /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(s));
-  }
-  function catHue(name) {
-    let h = 0;
-    for (const ch of name) h = (h * 31 + (ch.codePointAt(0) || 0)) % 360;
-    return h;
-  }
-  function toast(msg) {
-    const el = document.getElementById("toast");
-    el.textContent = msg;
-    el.classList.add("show");
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.classList.remove("show"), 2200);
-  }
-  function download(name, text, type) {
-    const blob = new Blob([text], { type: type || "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
-
-  /* ── theme ───────────────────────────────────────────── */
-  const themeBtn = document.getElementById("themeBtn");
-  const themeIcon = document.getElementById("themeIcon");
-  const SUN = '<circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke-linecap="round"/>';
-  const MOON = '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linejoin="round"/>';
-  const previewTheme = (() => {
-    const v = new URLSearchParams(location.search).get("theme");
-    return v === "light" || v === "dark" ? v : null;
-  })();
-  function applyTheme() {
-    const saved = state.theme || previewTheme;
-    const theme = saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-    document.documentElement.dataset.theme = theme;
-    themeIcon.innerHTML = theme === "dark" ? MOON : SUN;
-    themeBtn.title = theme === "dark" ? "切换到浅色" : "切换到深色";
-  }
-  themeBtn.addEventListener("click", () => {
-    const current = document.documentElement.dataset.theme;
-    state.theme = current === "dark" ? "light" : "dark";
-    applyTheme();
-    save();
-  });
-  matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (!state.theme) applyTheme(); });
-
-  /* ── clock ───────────────────────────────────────────── */
-  const WEEK = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
-  function tick() {
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, "0");
-    const mm = String(now.getMinutes()).padStart(2, "0");
-    document.getElementById("clock").innerHTML = `${hh}:${mm}<small>:${String(now.getSeconds()).padStart(2, "0")}</small>`;
-    document.getElementById("date").textContent = `${now.getMonth() + 1} 月 ${now.getDate()} 日 · ${WEEK[now.getDay()]}`;
-    const h = now.getHours();
-    const greet = h < 5 ? "夜深了" : h < 9 ? "早上好" : h < 12 ? "上午好" : h < 14 ? "中午好" : h < 18 ? "下午好" : "晚上好";
-    document.getElementById("greeting").innerHTML = `${greet}，<b>${esc(state.name)}</b>`;
-  }
-  tick();
-  setInterval(tick, 1000);
-
-  /* ── categories ──────────────────────────────────────── */
-  const catMount = document.getElementById("catMount");
-
-  function faviconHTML(url, title) {
-    const host = hostOf(url);
-    const letter = esc((host || title || "?").trim()[0].toUpperCase());
-    const hue = catHue(host || title || "?");
-    return `<img src="https://${esc(host)}/favicon.ico" alt="" loading="lazy"
-       data-host="${esc(host)}" data-step="0" onerror="favFail(this)"
-       onload="this.nextElementSibling.style.display='none'">
-      <span class="fav" style="background:linear-gradient(145deg,hsl(${hue} 62% 55%),hsl(${(hue + 40) % 360} 62% 48%))">${letter}</span>`;
-  }
-
-  window.favFail = function (img) {
-    const host = img.dataset.host;
-    const step = Number(img.dataset.step || 0);
-    if (step === 0) {
-      img.dataset.step = "1";
-      img.src = `https://icons.duckduckgo.com/ip3/${host}.ico`;
-    } else if (step === 1) {
-      img.dataset.step = "2";
-      img.src = `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
-    } else {
-      img.style.display = "none";
-      img.nextElementSibling.style.display = "grid";
-    }
-  };
-
-  function siteHTML(catId, site) {
-    const host = hostOf(site.url);
-    return `<div class="site" data-id="${site.id}" data-cat="${catId}" data-url="${esc(site.url)}"
-        data-search="${esc((site.title + " " + host).toLowerCase())}" draggable="false">
-      <a class="site-main" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-url="${esc(site.url)}" title="${esc(site.title)} · ${esc(site.url)}">
-        ${faviconHTML(site.url, site.title)}
-        <span class="name">${esc(site.title)}</span>
-        <span class="host">${esc(host)}</span>
-      </a>
-      <button class="row-btn" data-act="edit-site" title="编辑">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 16-.8 4.8L8 20 19 9a2.1 2.1 0 0 0-3-3L4 16Z" stroke-linejoin="round"/></svg>
-      </button>
-      <button class="row-btn del" data-act="del-site" title="删除">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-    </div>`;
-  }
-
-  function categoryHTML(cat) {
-    const hue = catHue(cat.name);
-    const span = cat.items.length >= 5 ? "span-4" : "span-3";
-    return `<section class="card cat ${span}" data-cat="${cat.id}">
-      <div class="card-head">
-        <span class="cat-dot" style="background:hsl(${hue} 65% 58%);color:hsl(${hue} 65% 58%)"></span>
-        <div class="card-title">${esc(cat.name)} <span>${cat.items.length}</span></div>
-        <div class="cat-actions">
-          <button class="row-btn" data-act="edit-cat" title="重命名 / 删除">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 16-.8 4.8L8 20 19 9a2.1 2.1 0 0 0-3-3L4 16Z" stroke-linejoin="round"/></svg>
-          </button>
-          <button class="row-btn" data-act="add-site" title="添加网站">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-      </div>
-      <div class="sites">${cat.items.map((s) => siteHTML(cat.id, s)).join("")}</div>
-      <button class="cat-add" data-act="add-site">+ 添加网站</button>
-    </section>`;
-  }
-
-  function renderCategories() {
-    catMount.innerHTML = state.categories.map(categoryHTML).join("");
-    if (document.body.classList.contains("editing")) {
-      catMount.querySelectorAll(".site").forEach((s) => s.setAttribute("draggable", "true"));
-    }
-    document.getElementById("statSites").textContent = state.categories.reduce((n, c) => n + c.items.length, 0);
-    document.getElementById("statCats").textContent = state.categories.length;
-    applySearchFilter();
-  }
-
-  /* ── search ──────────────────────────────────────────── */
-  const searchInput = document.getElementById("search");
-  const engineLabel = document.getElementById("engineLabel");
-  const engineBtn = document.getElementById("engineBtn");
-
-  function currentEngine() {
-    return ENGINES.find((e) => e.id === state.engine) || ENGINES[0];
-  }
-  function renderEngine() {
-    engineLabel.textContent = currentEngine().label;
-    searchInput.placeholder = `搜索网站，或输入关键词用${currentEngine().label}搜索`;
-  }
-  engineBtn.addEventListener("click", () => {
-    const i = ENGINES.findIndex((e) => e.id === state.engine);
-    state.engine = ENGINES[(i + 1) % ENGINES.length].id;
-    renderEngine();
-    save();
-    searchInput.focus();
-  });
-
-  function applySearchFilter() {
-    const q = searchInput.value.trim().toLowerCase();
-    let total = 0;
-    document.querySelectorAll("#catMount .cat").forEach((card) => {
-      let shown = 0;
-      card.querySelectorAll(".site").forEach((row) => {
-        const hit = !q || (row.dataset.search || "").includes(q);
-        row.classList.toggle("hidden", !hit);
-        if (hit) shown++;
-      });
-      total += shown;
-      card.classList.toggle("empty", !!q && shown === 0);
-    });
-    document.getElementById("noResults").classList.toggle("hidden", !q || total > 0);
-  }
-  searchInput.addEventListener("input", applySearchFilter);
-
-  searchInput.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { searchInput.value = ""; applySearchFilter(); searchInput.blur(); return; }
-    if (e.key !== "Enter") return;
-    const raw = searchInput.value.trim();
-    if (!raw) return;
-    const parts = raw.split(/\s+/);
-    const first = parts[0].toLowerCase();
-    const eng = ENGINES.find((x) => x.aliases.includes(first));
-    let target;
-    if (eng && parts.length > 1) {
-      target = eng.url + encodeURIComponent(raw.slice(parts[0].length).trim());
-    } else if (looksLikeUrl(raw)) {
-      target = safeUrl(raw) || currentEngine().url + encodeURIComponent(raw);
-    } else {
-      target = currentEngine().url + encodeURIComponent(raw);
-    }
-    window.open(target, "_blank", "noopener");
-  });
-
-  /* ── hit tracking / recent ───────────────────────────── */
-  function recordHit(url) {
-    const h = state.hits[url] || { count: 0, last: 0 };
-    h.count += 1;
-    h.last = Date.now();
-    state.hits[url] = h;
-    save();
-    renderRecent();
-  }
-
-  function allSites() {
-    const out = [];
-    for (const c of state.categories) for (const s of c.items) out.push({ cat: c.name, site: s });
-    return out;
-  }
-
-  function renderRecent() {
-    const rows = allSites()
-      .map((x) => ({ ...x, hit: state.hits[x.site.url] || { count: 0, last: 0 } }))
-      .filter((x) => x.hit.count > 0)
-      .sort((a, b) => b.hit.count - a.hit.count || b.hit.last - a.hit.last)
-      .slice(0, 6);
-    const mount = document.getElementById("recentList");
-    if (!rows.length) {
-      const picks = [];
-      for (let depth = 0; picks.length < 6; depth++) {
-        let any = false;
-        for (const c of state.categories) {
-          if (!c.items[depth]) continue;
-          picks.push({ cat: c.name, site: c.items[depth] });
-          any = true;
-          if (picks.length === 6) break;
-        }
-        if (!any) break;
-      }
-      mount.innerHTML =
-        '<div class="empty-note" style="grid-column:1/-1;padding:0 2px 6px">还没有打开记录，先试试这些：</div>' +
-        picks
-          .map(
-            (r, i) => `<a class="recent-row" href="${esc(r.site.url)}" target="_blank" rel="noopener noreferrer" data-url="${esc(r.site.url)}">
-              <span class="rank">${i + 1}</span>
-              ${faviconHTML(r.site.url, r.site.title)}
-              <span class="name">${esc(r.site.title)}</span>
-              <span class="count">${esc(r.cat)}</span>
-            </a>`
-          )
-          .join("");
-      return;
-    }
-    mount.innerHTML = rows
-      .map(
-        (r, i) => `<a class="recent-row" href="${esc(r.site.url)}" target="_blank" rel="noopener noreferrer" data-url="${esc(r.site.url)}">
-          <span class="rank">${i + 1}</span>
-          ${faviconHTML(r.site.url, r.site.title)}
-          <span class="name">${esc(r.site.title)}</span>
-          <span class="count">${r.hit.count}</span>
-        </a>`
-      )
-      .join("");
-  }
-
-  /* ── todos ───────────────────────────────────────────── */
-  const todoForm = document.getElementById("todoForm");
-  const todoInput = document.getElementById("todoInput");
-
-  function renderTodos() {
-    const mount = document.getElementById("todoList");
-    const left = state.todos.filter((t) => !t.done).length;
-    document.getElementById("todoCount").textContent = state.todos.length ? `${left} / ${state.todos.length}` : "0";
-    document.getElementById("statTodos").textContent = left;
-    if (!state.todos.length) {
-      mount.innerHTML = '<div class="empty-note">没有待办，添加一条试试。</div>';
-      return;
-    }
-    mount.innerHTML = state.todos
-      .map(
-        (t) => `<div class="todo-item ${t.done ? "done" : ""}" data-id="${t.id}">
-          <button class="todo-check" data-act="toggle-todo" title="${t.done ? "标记为未完成" : "完成"}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5L20 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <span class="todo-text">${esc(t.text)}</span>
-          <button class="todo-del" data-act="del-todo" title="删除">×</button>
-        </div>`
-      )
-      .join("");
-  }
-
-  todoForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const text = todoInput.value.trim();
-    if (!text) return;
-    state.todos.unshift({ id: uid(), text, done: false });
-    todoInput.value = "";
-    renderTodos();
-    save();
-  });
-
-  /* ── notes ───────────────────────────────────────────── */
-  const noteEl = document.getElementById("note");
-  const savedHint = document.getElementById("savedHint");
-  noteEl.value = state.note;
-  let noteTimer = null;
-  noteEl.addEventListener("input", () => {
-    clearTimeout(noteTimer);
-    noteTimer = setTimeout(() => {
-      state.note = noteEl.value;
-      save();
-      savedHint.classList.add("show");
-      setTimeout(() => savedHint.classList.remove("show"), 1200);
-    }, 400);
-  });
-
-  /* ── weather ─────────────────────────────────────────── */
-  const WICONS = {
-    sun: '<circle cx="16" cy="16" r="6"/><path d="M16 4v2M16 26v2M4 16h2M26 16h2M7.5 7.5l1.4 1.4M23.1 23.1l1.4 1.4M7.5 24.5l1.4-1.4M23.1 8.9l1.4-1.4" stroke-linecap="round"/>',
-    cloud: '<path d="M11 22h11a4 4 0 0 0 .6-7.95A6.5 6.5 0 0 0 10 12.5 4.8 4.8 0 0 0 11 22Z" stroke-linejoin="round"/>',
-    partly: '<circle cx="12" cy="12" r="3.6"/><path d="M12 4v1.6M4 12h1.6M5.6 5.6 6.8 6.8M18.4 5.6l-1.2 1.2" stroke-linecap="round"/><path d="M15 23h8a3.4 3.4 0 0 0 .4-6.8A5.4 5.4 0 0 0 13.6 15 4 4 0 0 0 15 23Z" stroke-linejoin="round"/>',
-    rain: '<path d="M11 16h10a4 4 0 0 0 .6-7.95A6.4 6.4 0 0 0 9.8 6.6 4.7 4.7 0 0 0 11 16Z" stroke-linejoin="round"/><path d="M12 20l-1.5 3M17 20l-1.5 3M22 20l-1.5 3" stroke-linecap="round"/>',
-    snow: '<path d="M11 15h11a4 4 0 0 0 .6-7.95A6.5 6.5 0 0 0 10 11.5 4.6 4.6 0 0 0 11 15Z" stroke-linejoin="round"/><path d="M11 20h.01M15 22h.01M19 20h.01M13 24h.01M17 24h.01" stroke-linecap="round" stroke-width="2.4"/>',
-    storm: '<path d="M11 14h10a4 4 0 0 0 .6-7.95A6.4 6.4 0 0 0 9.8 4.6 4.7 4.7 0 0 0 11 14Z" stroke-linejoin="round"/><path d="m15 17-3 5h5l-2 4" stroke-linecap="round" stroke-linejoin="round"/>',
-    fog: '<path d="M6 14h20M4 19h18M8 24h16" stroke-linecap="round"/>',
-  };
-  const WCODE = [
-    [0, "晴", "sun"], [1, "大致晴", "partly"], [2, "多云", "partly"], [3, "阴", "cloud"],
-    [45, "有雾", "fog"], [48, "雾凇", "fog"],
-    [51, "小毛雨", "rain"], [53, "毛毛雨", "rain"], [55, "浓毛雨", "rain"],
-    [56, "冻毛雨", "rain"], [57, "冻毛雨", "rain"],
-    [61, "小雨", "rain"], [63, "中雨", "rain"], [65, "大雨", "rain"],
-    [66, "冻雨", "rain"], [67, "冻雨", "rain"],
-    [71, "小雪", "snow"], [73, "中雪", "snow"], [75, "大雪", "snow"], [77, "雪粒", "snow"],
-    [80, "阵雨", "rain"], [81, "阵雨", "rain"], [82, "强阵雨", "rain"],
-    [85, "阵雪", "snow"], [86, "强阵雪", "snow"],
-    [95, "雷暴", "storm"], [96, "雷暴冰雹", "storm"], [99, "强雷暴冰雹", "storm"],
-  ];
-  function weatherInfo(code) {
-    const hit = WCODE.find(([c]) => c === code);
-    return hit ? { label: hit[1], icon: hit[2] } : { label: "未知", icon: "cloud" };
-  }
-
-  const weatherBody = document.getElementById("weatherBody");
-  const weatherCity = document.getElementById("weatherCity");
-  let weatherLoading = false;
-
-  async function loadWeather(force) {
-    if (weatherLoading) return;
-    weatherLoading = true;
-    const city = state.city || "北京";
-    weatherCity.textContent = city;
-    const cacheKey = "bento-weather:" + city;
-    if (!force) {
-      try {
-        const cached = JSON.parse(store.getItem(cacheKey) || "null");
-        if (cached && Date.now() - cached.at < 30 * 60 * 1000) {
-          paintWeather(cached.data, city);
-          weatherLoading = false;
-          return;
-        }
-      } catch { /* ignore */ }
-    }
-    try {
-      const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=zh&format=json`);
-      const geo = await geoRes.json();
-      const place = geo && geo.results && geo.results[0];
-      if (!place) throw new Error("city");
-      const wRes = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}` +
-          `&current=temperature_2m,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`
-      );
-      const w = await wRes.json();
-      const data = {
-        temp: Math.round(w.current.temperature_2m),
-        code: w.current.weather_code,
-        humidity: w.current.relative_humidity_2m,
-        max: Math.round(w.daily.temperature_2m_max[0]),
-        min: Math.round(w.daily.temperature_2m_min[0]),
-      };
-      try { store.setItem(cacheKey, JSON.stringify({ at: Date.now(), data })); } catch { /* ignore */ }
-      paintWeather(data, place.name || city);
-    } catch {
-      weatherBody.innerHTML = `<div class="empty-note">天气加载失败，检查网络后<button id="weatherRetry" style="color:var(--accent)">重试</button></div>`;
-      const retry = document.getElementById("weatherRetry");
-      if (retry) retry.addEventListener("click", () => loadWeather(true));
-    } finally {
-      weatherLoading = false;
-    }
-  }
-
-  function paintWeather(d, name) {
-    const info = weatherInfo(d.code);
-    weatherCity.textContent = name;
-    weatherBody.innerHTML = `
-      <div class="weather-main">
-        <svg class="weather-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">${WICONS[info.icon] || WICONS.cloud}</svg>
-        <div>
-          <div class="weather-temp">${d.temp}<sup>°C</sup></div>
-          <div class="weather-desc">${esc(info.label)} · 湿度 ${d.humidity}%</div>
-        </div>
-      </div>
-      <div class="weather-foot"><span>最高 ${d.max}° · 最低 ${d.min}°</span><span>${esc(name)}</span></div>`;
-  }
-
-  document.getElementById("weatherRefresh").addEventListener("click", () => loadWeather(true));
-
-  /* ── dialogs / CRUD ──────────────────────────────────── */
-  const siteDlg = document.getElementById("siteDlg");
-  const catDlg = document.getElementById("catDlg");
-  const menuDlg = document.getElementById("menuDlg");
-  const siteForm = document.getElementById("siteForm");
-  const catForm = document.getElementById("catForm");
-  let editingSite = null; // {catId, siteId}
-  let editingCat = null; // catId
-
-  function fillCategorySelect(selected) {
-    const sel = document.getElementById("fCat");
-    sel.innerHTML = state.categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
-    if (selected) sel.value = selected;
-  }
-
-  function openSiteDialog(catId, site) {
-    editingSite = site ? { catId, siteId: site.id } : null;
-    document.getElementById("siteDlgTitle").textContent = site ? "编辑网站" : "添加网站";
-    document.getElementById("fTitle").value = site ? site.title : "";
-    document.getElementById("fUrl").value = site ? site.url : "";
-    fillCategorySelect(catId);
-    siteDlg.showModal();
-    setTimeout(() => document.getElementById("fTitle").focus(), 30);
-  }
-
-  siteForm.addEventListener("submit", (e) => {
-    if (e.submitter && e.submitter.value === "cancel") return;
-    e.preventDefault();
-    const title = document.getElementById("fTitle").value.trim();
-    const url = safeUrl(document.getElementById("fUrl").value);
-    const catId = document.getElementById("fCat").value;
-    if (!title) { toast("请填写名称"); return; }
-    if (!url) { toast("网址格式不正确"); return; }
-    const cat = state.categories.find((c) => c.id === catId);
-    if (!cat) return;
-    if (editingSite) {
-      const from = state.categories.find((c) => c.id === editingSite.catId);
-      const site = from && from.items.find((i) => i.id === editingSite.siteId);
-      if (site) {
-        site.title = title;
-        site.url = url;
-        if (from.id !== catId) {
-          from.items = from.items.filter((i) => i.id !== site.id);
-          cat.items.push(site);
-        }
-      }
-    } else {
-      cat.items.push({ id: uid(), title, url });
-    }
-    siteDlg.close();
-    renderCategories();
-    renderRecent();
-    save();
-    toast(editingSite ? "已保存" : "已添加");
-  });
-
-  function openCatDialog(cat) {
-    editingCat = cat ? cat.id : null;
-    document.getElementById("catDlgTitle").textContent = cat ? "编辑分类" : "新建分类";
-    document.getElementById("fCatName").value = cat ? cat.name : "";
-    document.getElementById("catDeleteBtn").style.display = cat ? "" : "none";
-    catDlg.showModal();
-    setTimeout(() => document.getElementById("fCatName").focus(), 30);
-  }
-
-  catForm.addEventListener("submit", (e) => {
-    if (e.submitter && e.submitter.value === "cancel") return;
-    e.preventDefault();
-    const name = document.getElementById("fCatName").value.trim();
-    if (!name) { toast("请填写分类名称"); return; }
-    if (editingCat) {
-      const cat = state.categories.find((c) => c.id === editingCat);
-      if (cat) cat.name = name;
-    } else {
-      state.categories.push({ id: uid(), name, items: [] });
-    }
-    catDlg.close();
-    renderCategories();
-    save();
-  });
-
-  document.getElementById("catDeleteBtn").addEventListener("click", () => {
-    const cat = state.categories.find((c) => c.id === editingCat);
-    if (!cat) return;
-    if (!confirm(`删除分类「${cat.name}」及其中的 ${cat.items.length} 个网站？`)) return;
-    state.categories = state.categories.filter((c) => c.id !== cat.id);
-    catDlg.close();
-    renderCategories();
-    renderRecent();
-    save();
-    toast("分类已删除");
-  });
-
-  /* ── edit mode ───────────────────────────────────────── */
-  const editBtn = document.getElementById("editBtn");
-  const addCatBtn = document.getElementById("addCatBtn");
-  function setEditing(on) {
-    document.body.classList.toggle("editing", on);
-    editBtn.classList.toggle("on", on);
-    addCatBtn.classList.toggle("hidden", !on);
-    document.querySelectorAll(".site").forEach((s) => s.setAttribute("draggable", on ? "true" : "false"));
-    if (!on) document.querySelectorAll(".site").forEach((s) => s.classList.remove("drop-before", "dragging"));
-  }
-  editBtn.addEventListener("click", () => setEditing(!document.body.classList.contains("editing")));
-  addCatBtn.addEventListener("click", () => openCatDialog(null));
-
-  /* ── event delegation ────────────────────────────────── */
-  document.addEventListener("click", (e) => {
-    const actEl = e.target.closest("[data-act]");
-    if (actEl) {
-      const act = actEl.dataset.act;
-      const catCard = actEl.closest(".cat");
-      const siteRow = actEl.closest(".site");
-      const catId = catCard ? catCard.dataset.cat : null;
-      if (act === "add-site" && catId) { openSiteDialog(catId, null); return; }
-      if (act === "edit-cat" && catId) { openCatDialog(state.categories.find((c) => c.id === catId)); return; }
-      if (act === "edit-site" && siteRow) {
-        const cat = state.categories.find((c) => c.id === catId);
-        const site = cat && cat.items.find((i) => i.id === siteRow.dataset.id);
-        if (site) openSiteDialog(catId, site);
-        return;
-      }
-      if (act === "del-site" && siteRow) {
-        const cat = state.categories.find((c) => c.id === catId);
-        if (cat) {
-          cat.items = cat.items.filter((i) => i.id !== siteRow.dataset.id);
-          renderCategories();
-          renderRecent();
-          save();
-          toast("已删除");
-        }
-        return;
-      }
-      if (act === "toggle-todo") {
-        const item = actEl.closest(".todo-item");
-        const t = state.todos.find((x) => x.id === item.dataset.id);
-        if (t) { t.done = !t.done; renderTodos(); save(); }
-        return;
-      }
-      if (act === "del-todo") {
-        const item = actEl.closest(".todo-item");
-        state.todos = state.todos.filter((x) => x.id !== item.dataset.id);
-        renderTodos();
-        save();
-        return;
-      }
-    }
-    const link = e.target.closest("a.site-main, a.recent-row");
-    if (link && link.dataset.url) recordHit(link.dataset.url);
-  });
-
-  /* ── drag & drop ─────────────────────────────────────── */
-  let dragInfo = null;
-  catMount.addEventListener("dragstart", (e) => {
-    const row = e.target.closest(".site");
-    if (!row || !document.body.classList.contains("editing")) { e.preventDefault(); return; }
-    dragInfo = { catId: row.dataset.cat, siteId: row.dataset.id };
-    row.classList.add("dragging");
-    e.dataTransfer.effectAllowed = "move";
-    try { e.dataTransfer.setData("text/plain", row.dataset.id); } catch { /* ignore */ }
-  });
-  catMount.addEventListener("dragend", () => {
-    dragInfo = null;
-    catMount.querySelectorAll(".dragging,.drop-before").forEach((el) => el.classList.remove("dragging", "drop-before"));
-    catMount.querySelectorAll(".drop-end").forEach((el) => el.classList.remove("drop-end"));
-  });
-  catMount.addEventListener("dragover", (e) => {
-    if (!dragInfo) return;
-    const list = e.target.closest(".sites");
-    if (!list) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    catMount.querySelectorAll(".drop-before,.drop-end").forEach((el) => el.classList.remove("drop-before", "drop-end"));
-    const rows = [...list.querySelectorAll(".site:not(.dragging)")];
-    const after = rows.find((r) => {
-      const box = r.getBoundingClientRect();
-      return e.clientY < box.top + box.height / 2;
-    });
-    if (after) after.classList.add("drop-before");
-    else list.classList.add("drop-end");
-  });
-  catMount.addEventListener("drop", (e) => {
-    if (!dragInfo) return;
-    const list = e.target.closest(".sites");
-    if (!list) return;
-    e.preventDefault();
-    const catCard = list.closest(".cat");
-    const toCatId = catCard.dataset.cat;
-    const marker = list.querySelector(".drop-before");
-    const beforeId = marker ? marker.dataset.id : null;
-
-    const from = state.categories.find((c) => c.id === dragInfo.catId);
-    const to = state.categories.find((c) => c.id === toCatId);
-    if (!from || !to) return;
-    const idx = from.items.findIndex((i) => i.id === dragInfo.siteId);
-    if (idx < 0) return;
-    const [item] = from.items.splice(idx, 1);
-    const at = beforeId ? to.items.findIndex((i) => i.id === beforeId) : -1;
-    if (at < 0) to.items.push(item);
-    else to.items.splice(at, 0, item);
-    dragInfo = null;
-    renderCategories();
-    save();
-  });
-
-  /* ── import / export ─────────────────────────────────── */
-  function folderNameFor(dl) {
-    const prev = dl.previousElementSibling;
-    if (prev) {
-      if (prev.tagName === "H3") return prev.textContent.trim();
-      if (prev.tagName === "DT") {
-        const h = prev.querySelector(":scope > H3");
-        if (h) return h.textContent.trim();
-      }
-    }
-    if (dl.parentElement && dl.parentElement.tagName === "DT") {
-      const h = dl.parentElement.querySelector(":scope > H3");
-      if (h) return h.textContent.trim();
-    }
-    return "";
-  }
-
-  function importBookmarkHTML(html) {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    const anchors = [...doc.querySelectorAll("a[href]")];
-    if (!anchors.length) { toast("没有找到书签"); return; }
-    const mapped = new Map();
-    let skipped = 0;
-    for (const a of anchors) {
-      const url = safeUrl(a.getAttribute("href"));
-      if (!url) { skipped++; continue; }
-      const path = [];
-      let el = a;
-      while (el) {
-        if (el.tagName === "DL") {
-          const name = folderNameFor(el);
-          if (name) path.unshift(name);
-        }
-        el = el.parentElement;
-      }
-      const clean = path.filter((p) => !/^(书签栏|Bookmarks bar|Bookmarks Toolbar|其他书签|Other bookmarks|收藏夹栏)$/i.test(p));
-      const folder = (clean[clean.length - 1] || "导入").slice(0, 20);
-      if (!mapped.has(folder)) mapped.set(folder, []);
-      mapped.get(folder).push({ title: (a.textContent || "").trim() || hostOf(url), url });
-    }
-
-    let added = 0;
-    let dup = 0;
-    for (const [folder, items] of mapped) {
-      let cat = state.categories.find((c) => c.name.toLowerCase() === folder.toLowerCase());
-      if (!cat) {
-        cat = { id: uid(), name: folder, items: [] };
-        state.categories.push(cat);
-      }
-      const seen = new Set(cat.items.map((i) => i.url));
-      for (const item of items) {
-        if (seen.has(item.url)) { dup++; continue; }
-        seen.add(item.url);
-        cat.items.push({ id: uid(), title: item.title.slice(0, 80), url: item.url });
-        added++;
-      }
-    }
-    renderCategories();
-    save();
-    toast(`导入完成：新增 ${added} 个网站${dup ? `，跳过 ${dup} 个重复` : ""}${skipped ? `，忽略 ${skipped} 个无效链接` : ""}`);
-  }
-
-  document.getElementById("importBmBtn").addEventListener("click", () => document.getElementById("bmFile").click());
-  document.getElementById("bmFile").addEventListener("change", async (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    const text = await file.text();
-    menuDlg.close();
-    importBookmarkHTML(text);
-  });
-
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const payload = { ...state, exportedAt: new Date().toISOString() };
-    download(`bento-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2));
-    toast("已导出 JSON 备份");
-  });
-
-  document.getElementById("importJsonBtn").addEventListener("click", () => document.getElementById("jsonFile").click());
-  document.getElementById("jsonFile").addEventListener("change", async (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!confirm("导入会替换当前所有数据，确定继续？")) return;
-    try {
-      const data = JSON.parse(await file.text());
-      state = normalizeState(data);
-      noteEl.value = state.note;
-      applyTheme();
-      renderEngine();
-      renderCategories();
-      renderTodos();
-      renderRecent();
-      save();
-      loadWeather(true);
-      menuDlg.close();
-      toast("已导入备份");
-    } catch {
-      toast("文件不是有效的备份");
-    }
-  });
-
-  document.getElementById("resetBtn").addEventListener("click", () => {
-    if (!confirm("确定清空所有收藏、待办和便签？此操作不可撤销。")) return;
-    store.removeItem(KEY);
-    state = normalizeState(SEED);
-    noteEl.value = "";
-    applyTheme();
-    renderEngine();
-    renderCategories();
-    renderTodos();
-    renderRecent();
-    save();
-    menuDlg.close();
-    toast("已恢复初始数据");
-  });
-
-  document.getElementById("cityInput").value = state.city;
-  document.getElementById("citySave").addEventListener("click", () => {
-    const city = document.getElementById("cityInput").value.trim();
-    if (!city) return;
-    state.city = city;
-    save();
-    loadWeather(true);
-    menuDlg.close();
-    toast(`天气城市已切换到 ${city}`);
-  });
-
-  document.getElementById("nameSave").addEventListener("click", () => {
-    const name = document.getElementById("nameInput").value.trim();
-    if (!name) return;
-    state.name = name.slice(0, 16);
-    save();
-    tick();
-    menuDlg.close();
-    toast("称呼已更新");
-  });
-  document.getElementById("menuClose").addEventListener("click", () => menuDlg.close());
-
-  /* ── global shortcuts ────────────────────────────────── */
-  document.addEventListener("keydown", (e) => {
-    const meta = e.ctrlKey || e.metaKey;
-    if (meta && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      searchInput.focus();
-      searchInput.select();
-      return;
-    }
-    if (meta && e.key.toLowerCase() === "e") {
-      e.preventDefault();
-      setEditing(!document.body.classList.contains("editing"));
-      return;
-    }
-    if (e.key === "/" && document.activeElement !== searchInput && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
-      e.preventDefault();
-      searchInput.focus();
-    }
-    if (e.key === "Escape") {
-      if (document.activeElement === searchInput) {
-        searchInput.value = "";
-        applySearchFilter();
-        searchInput.blur();
-      }
-      document.querySelectorAll("dialog[open]").forEach((d) => d.close());
-    }
-  });
-
-  /* ── first-run bookmark preset ───────────────────────── */
-  function applyPresetBookmarks() {
-    const preset = window.BENTO_PRESET;
-    if (!preset || !Array.isArray(preset.categories)) return 0;
-    const MARK = "bento-preset-applied";
-    try { if (store.getItem(MARK)) return 0; } catch { /* ignore */ }
-    if (state.categories.some((c) => String(c.id).startsWith("bm-"))) {
-      try { store.setItem(MARK, "1"); } catch { /* ignore */ }
-      return 0;
-    }
-    const SEED_IDS = new Set(["ai", "dev", "design", "learn", "life"]);
-    const kept = state.categories.filter((c) => !SEED_IDS.has(c.id));
-    const seen = new Set();
-    const cats = [];
-    for (const src of [...preset.categories, ...kept]) {
-      if (!src || !Array.isArray(src.items)) continue;
-      const items = [];
-      for (const raw of src.items) {
-        const url = safeUrl(raw && raw.url);
-        if (!url) continue;
-        const key = url.replace(/\/+$/, "").toLowerCase();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        items.push({ id: raw.id || uid(), title: String(raw.title || hostOf(url)).slice(0, 80), url });
-      }
-      if (items.length) cats.push({ id: src.id || uid(), name: String(src.name || "未分类").slice(0, 20), items });
-    }
-    if (!cats.length) return 0;
-    state.categories = cats;
-    try { store.setItem(MARK, "1"); } catch { /* ignore */ }
-    save();
-    return seen.size;
-  }
-
-  /* ── boot ────────────────────────────────────────────── */
-  const presetCount = applyPresetBookmarks();
-  applyTheme();
-  renderEngine();
-  renderCategories();
-  renderTodos();
-  renderRecent();
-  loadWeather(false);
-  if (presetCount) setTimeout(() => toast(`已把 ${presetCount} 个书签整理进来`), 700);
-  document.getElementById("menuBtn").addEventListener("click", () => {
-    document.getElementById("cityInput").value = state.city;
-    document.getElementById("nameInput").value = state.name;
-    menuDlg.showModal();
-  });
-})();
-</script>
+<script src="./app.js"></script>
 </body>
 </html>

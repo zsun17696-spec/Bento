@@ -1,62 +1,83 @@
 # Bento · 我的工具台
 
-一个单文件的个人导航站 + 小工作台，双击 `index.html` 就能用，不需要安装、不需要服务器。
+一个个人导航站 + 小工作台，纯静态、零构建，双击 `index.html` 就能用；也可以部署到 GitHub Pages 安装成 PWA。
+
+![预览](./preview.png)
 
 ## 功能
 
-- **网站收藏**：Bento 卡片布局，分类管理，自动抓取 favicon（失败时回退为字母图标）
-- **已整理 Chrome 书签**：100 个网址，分成 15 个分类（AI 对话、AI 平台、API 中转、AI 编程、AI 充值、机场代理、前端文档等），首次打开自动导入一次
-- **聚合搜索**：一个搜索框搞定所有搜索，右上角可切换默认引擎；支持前缀指定引擎
+- **网站收藏**：Bento 卡片布局，100 个 Chrome 书签已整理成 15 个分类
+- **已整理 Chrome 书签**：`bookmarks.js` 首次打开自动导入一次，之后手动增删改不会被覆盖
+- **编辑模式**：`Ctrl E` 后添加/编辑/删除分类和网站，跨分类拖拽排序，切换卡片宽度（3/4/6 列）
+- **网站右键菜单**：打开、编辑、置顶、复制链接、删除
+- **置顶与统计**：置顶到分类顶部；常用卡片按打开次数排序
+- **聚合搜索**：模糊匹配 + 关键词高亮，可直接搜书签或用搜索引擎
   - `g 关键词` Google、`b 关键词` 必应、`bd 关键词` 百度、`gh 关键词` GitHub
-  - `bili 关键词` 哔哩哔哩、`zh 关键词` 知乎、`npm 关键词`、`mdn 关键词`、`yt 关键词`
-  - 直接输入网址（如 `github.com`）会直接打开
-- **待办清单**：回车添加，点击完成，悬停删除
-- **便签**：自动保存，防抖写入
-- **天气**：按城市名查询（Open-Meteo，无需 API Key），可换城市
-- **常用统计**：按打开次数排序；没有记录时展示跨分类的推荐
-- **编辑模式**：添加/编辑/删除分类和网站，拖拽排序（可跨分类拖动）
-- **数据管理**：导入 Chrome/Edge 导出的书签 HTML、导出/导入 JSON 备份、一键清空
-- **主题**：跟随系统深浅色，可手动切换
-- **响应式**：桌面、平板、手机都可用
-
-## 使用
-
-1. 双击 `index.html`（建议用 Chrome / Edge 打开）
-2. 想当主页的话，在浏览器设置里把它设为主页或启动页
-3. `Ctrl+E` 进入编辑模式，卡片上会出现添加/编辑按钮，网站条目可以拖动排序
+  - `bili 关键词` 哔哩哔哩、`zh 关键词` 知乎、`npm`、`mdn`、`yt`
+  - 直接输入网址会打开对应站点，回车提交
+- **命令面板**：`Ctrl K` 模糊搜索全部书签 + 执行动作（切主题、加网站、导出、同步等）
+- **添加网站**：点「抓标题」通过 Microlink 自动获取网页标题；自动检测重复链接
+- **待办**：点击圆点切换优先级（普通/中/高），支持拖拽排序
+- **便签**：自动保存
+- **天气**：按城市名查询（Open-Meteo），显示当前天气 + 未来 6 小时
+- **汇率**：USD / EUR / JPY / HKD 兑人民币（open.er-api.com，每小时缓存）
+- **工具箱**：计算器、JSON 格式化/压缩、Base64 编解码、时间戳转换
+- **专注计时**：25 分钟专注 / 5 分钟休息，结束提示音
+- **外观**：深浅色切换、6 种主题色、舒适/紧凑密度、极光 / 每日壁纸 / 自定义壁纸 / 无背景
+- **PWA**：可离线使用、可安装到桌面（需要部署在 http/https）
+- **GitHub 同步**：在设置里填仓库 + Token，可上传/拉取 `bento-data.json`
+- **数据管理**：导入 Chrome/Edge 书签 HTML、导出/导入 JSON、重新导入书签预设、清空数据
+- **响应式**：桌面、平板、手机自适应
 
 ## 快捷键
 
 | 操作 | 快捷键 |
 | --- | --- |
-| 聚焦搜索 | `Ctrl K` |
+| 命令面板 | `Ctrl K` |
+| 聚焦搜索 | `/` |
 | 编辑模式 | `Ctrl E` |
 | 清空搜索 / 关闭弹窗 | `Esc` |
-| 聚焦搜索（光标不在输入框时） | `/` |
+| 搜索前缀 | `g` / `b` / `gh` 等 |
 
-## 数据说明
+## 使用与部署
 
-- 所有数据保存在浏览器本地 `localStorage`（键名 `bento-home-v1`），不会上传到任何服务器
-- 清浏览器缓存、换浏览器或换电脑会丢失，建议在右上角 `⋯ → 导出数据` 定期备份
-- 天气请求只发送城市名到 Open-Meteo；网站图标由各站点和 favicon 服务提供
+1. 本地：双击 `index.html`（建议 Chrome / Edge）
+2. GitHub Pages：仓库 `Settings → Pages → Source 选 Deploy from a branch → main / (root)`，保存后访问 `https://<用户名>.github.io/<仓库名>/`
+3. 部署到 Pages 后，可在手机/电脑浏览器里「安装为应用」；离线也能打开
+4. 设为浏览器主页：把 Pages 地址或本地文件路径设为启动页
 
-## 书签导入
+## 书签同步（Chrome）
 
-- Chrome 里现有的 100 个书签已经整理好，`bookmarks.js` 会在**首次打开时自动导入一次**（标记存在 `bento-preset-applied`），之后不会再重复导入，你手动增删改的内容也会保留
-- 自动导入会替换掉原来的 5 个示例分类，但会保留你自己新建的分类、待办、便签和访问记录
-- 想换浏览器或重新导入：点右上角 `⋯` → **导入备份**，选择 `bento-bookmarks.json`
-- 也可以继续用 **导入浏览器书签** 导入 Chrome/Edge 导出的 HTML，会按文件夹归类并跳过重复链接
-- Chrome 书签之后再增加的话，需要重新生成一次 `bookmarks.js`（可以再让 AI 跑一遍整理脚本）
+Chrome 里新增书签后，重新生成数据并增量合并：
+
+```bash
+node scripts/sync-chrome-bookmarks.mjs            # 默认读取 Default 配置
+node scripts/sync-chrome-bookmarks.mjs --profile "Profile 1"
+```
+
+然后刷新站点，点右上角 `⋯` → **重新导入书签预设**（只追加新链接，不会覆盖你的编辑）。
+
+## GitHub 同步
+
+1. GitHub → Settings → Developer settings → Fine-grained tokens → 生成 Token，只勾选该仓库的 **Contents: Read and write**
+2. 站点右上角 `⋯` → **GitHub 同步**，填 `owner/repo`、分支（`main`）、文件路径（默认 `bento-data.json`）、Token
+3. 点 **上传到仓库** 或 **从仓库拉取**；Token 只保存在本机浏览器的 localStorage
 
 ## 文件
 
-- `index.html` — 主程序（HTML + CSS + JS 全在这一个文件里）
-- `bookmarks.js` — 从 Chrome 书签整理出来的预置数据（首次打开自动导入）
-- `bento-bookmarks.json` — 同一份数据的备份，可用于手动导入/迁移
-- `_archive/` — 上一轮做的 Command Code 主题文件，留档未使用
+- `index.html` — 页面结构
+- `styles.css` — 样式
+- `app.js` — 交互逻辑
+- `bookmarks.js` — Chrome 书签预置数据（自动导入）
+- `bento-bookmarks.json` — 同一份书签的 JSON 备份
+- `manifest.json` / `sw.js` / `icons/` — PWA
+- `scripts/sync-chrome-bookmarks.mjs` — Chrome 书签整理脚本
+- `preview.png` — 截图
+- `_archive/` — 旧的主题文件（已在 `.gitignore` 中忽略）
 
-## 小提示
+## 数据与隐私
 
-- 如果 favicon 显示成字母，是网络无法访问图标服务，不影响使用
-- 天气加载失败时，点卡片右上角的刷新按钮重试
-- 想改称呼或天气城市，点右上角 `⋯`
+- 数据默认只存在浏览器本地 `localStorage`（键 `bento-home-v1`）
+- 清缓存/换浏览器会丢，建议在 `⋯ → 导出数据` 备份，或用 GitHub 同步
+- 外部请求：Open-Meteo 天气、open.er-api 汇率、Microlink 抓标题、picsum 壁纸、各站点 favicon；没有统计/埋点
+- 未包含：拼音首字母搜索（需要引入拼音字典）、批量死链检测（跨域无法可靠判断，需要后端）
