@@ -102,7 +102,7 @@
 
   const SEED = {
     version: 2, theme: null, accent: "indigo", density: "comfortable", wallpaper: "aurora", wallpaperUrl: "", wallpaperLocal: false,
-    engine: "bing", name: "liam", city: "北京", note: "",
+    engine: "bing", lang: "zh", name: "liam", city: "北京", note: "",
     sidebarCollapsed: [],
     categories: [
       { id: "ai", name: "AI 工具", items: [
@@ -143,6 +143,7 @@
       wallpaperUrl: typeof s.wallpaperUrl === "string" ? s.wallpaperUrl : "",
       wallpaperLocal: !!s.wallpaperLocal,
       engine: ENGINES.some((e) => e.id === s.engine) ? s.engine : "bing",
+      lang: s.lang === "en" ? "en" : "zh",
       name: typeof s.name === "string" && s.name.trim() ? s.name.trim().slice(0, 16) : "liam",
       city: typeof s.city === "string" && s.city.trim() ? s.city.trim() : "北京",
       note: typeof s.note === "string" ? s.note : "",
@@ -217,7 +218,7 @@
   }
   function toast(msg) {
     const el = $("toast");
-    el.textContent = msg;
+    setText(el, msg);
     el.classList.add("show");
     clearTimeout(toast._t);
     toast._t = setTimeout(() => el.classList.remove("show"), 2200);
@@ -323,6 +324,177 @@
     } catch { return false; }
   }
 
+  /* ══════════ i18n ══════════ */
+  let lang = state.lang === "en" ? "en" : "zh";
+  const EN = {
+    "我的工具台": "My Workspace",
+    "首页": "Home", "全部网站": "All sites", "工具": "Tools", "待办": "Todos", "便签": "Notes", "专注": "Focus", "工具箱": "Toolbox", "汇率": "Rates",
+    "开发": "Development", "网络": "Network", "生活": "Life",
+    "筛选分类或网站…": "Filter categories or sites…",
+    "导入书签": "Import bookmarks", "切换中英文": "Switch language",
+    "菜单": "Menu", "设置": "Settings", "导航": "View", "搜索": "Search", "命令面板": "Command palette",
+    "筛选分类或网站": "Filter categories or sites", "打开导航": "Open navigation",
+    "编辑模式 (Ctrl+E)": "Edit mode (Ctrl+E)", "新建分类": "New category", "命令面板 (Ctrl+K)": "Command palette (Ctrl+K)",
+    "导入浏览器书签（HTML 或 Chrome Bookmarks 文件）": "Import browser bookmarks (HTML or Chrome Bookmarks file)",
+    "切换默认搜索引擎": "Switch default search engine",
+    "必应": "Bing", "百度": "Baidu", "哔哩哔哩": "Bilibili", "知乎": "Zhihu",
+    "GitHub 源码": "GitHub source", "新版本已就绪 · 点击刷新": "New version ready · Click to refresh",
+    "全部": "All", "展开": "Open",
+    "常用": "Frequent", "置顶优先 · 按打开次数": "Pinned first · by open count",
+    "还没有记录，先试试这些": "No history yet — try these", "还没有收藏网站": "No bookmarks yet",
+    "天气": "Weather", "刷新天气": "Refresh weather",
+    "收藏网站": "Sites", "分类": "Categories",
+    "添加一件要做的事，回车确认": "Add a todo and press Enter", "没有待办，添加一条试试。": "No todos yet. Add one.",
+    "已保存": "Saved", "随手记点什么……内容会自动保存在本地": "Write something… saved locally",
+    "最近打开": "Recent", "按次数": "By opens", "还没有打开记录，先试试这些：": "Nothing opened yet — try these:",
+    "网站": "Sites", "没有匹配的网站": "No matching sites", "分类不存在": "Category not found",
+    "添加网站": "Add site", "编辑分类": "Edit category",
+    "这个分类还没有网站，点右上角「添加网站」。": "No sites in this category yet. Use \"Add site\".",
+    "点击圆点切换优先级 · 拖拽排序": "Click the dot to change priority · drag to reorder",
+    "圆点：普通 → 中 → 高 优先级": "Dot: normal → medium → high", "自动保存": "Auto-saved",
+    "25 分钟专注 / 5 分钟休息": "25 min focus / 5 min break",
+    "专注 25 分钟": "Focus 25 min", "休息 5 分钟": "Break 5 min",
+    "开始": "Start", "暂停": "Pause", "继续": "Resume", "开始专注": "Start focus", "重置": "Reset",
+    "专注结束，休息一下": "Focus finished — take a break", "休息结束": "Break finished",
+    "计算器 · JSON · Base64 · 时间戳": "Calculator · JSON · Base64 · Timestamp",
+    "计算器": "Calculator", "时间戳": "Timestamp",
+    "输入算式，如 (1280*1.08)/3，回车计算": "Expression, e.g. (1280*1.08)/3, press Enter",
+    "不支持的表达式": "Unsupported expression", "算式有误": "Invalid expression",
+    "粘贴 JSON 文本…": "Paste JSON…", "格式化": "Format", "压缩": "Minify", "复制": "Copy",
+    "已格式化": "Formatted", "已压缩": "Minified", "JSON 无效": "Invalid JSON", "已复制": "Copied", "复制失败": "Copy failed",
+    "输入要编码或解码的文本…": "Text to encode or decode…", "编码": "Encode", "解码": "Decode",
+    "已编码": "Encoded", "已解码": "Decoded", "不是有效的 Base64": "Invalid Base64",
+    "时间戳或日期，如 1735689600 / 2025-01-01": "Timestamp or date, e.g. 1735689600 / 2025-01-01",
+    "转换": "Convert", "无法识别的时间格式": "Unrecognized time format",
+    "兑人民币 · 每小时更新": "Against CNY · updated hourly", "刷新": "Refresh",
+    "汇率加载失败，": "Failed to load rates.", "天气加载失败，": "Failed to load weather.", "重试": "Retry",
+    "晴": "Clear", "大致晴": "Mostly clear", "多云": "Partly cloudy", "阴": "Overcast", "有雾": "Fog", "雾凇": "Rime fog",
+    "小毛雨": "Light drizzle", "毛毛雨": "Drizzle", "浓毛雨": "Heavy drizzle", "冻毛雨": "Freezing drizzle",
+    "小雨": "Light rain", "中雨": "Rain", "大雨": "Heavy rain", "冻雨": "Freezing rain",
+    "小雪": "Light snow", "中雪": "Snow", "大雪": "Heavy snow", "雪粒": "Snow grains",
+    "阵雨": "Showers", "强阵雨": "Heavy showers", "阵雪": "Snow showers", "强阵雪": "Heavy snow showers",
+    "雷暴": "Thunderstorm", "雷暴冰雹": "Thunderstorm with hail", "强雷暴冰雹": "Severe thunderstorm with hail", "未知": "Unknown",
+    "打开链接": "Open link", "编辑": "Edit", "置顶": "Pin", "取消置顶": "Unpin", "复制链接": "Copy link", "删除": "Delete",
+    "已置顶": "Pinned", "已取消置顶": "Unpinned", "已删除": "Deleted", "已复制链接": "Link copied", "已添加": "Added", "分类已删除": "Category deleted",
+    "读取失败": "Read failed", "点击切换优先级": "Click to change priority", "标记为未完成": "Mark as undone",
+    "名称": "Name", "网址": "URL", "取消": "Cancel", "保存": "Save", "抓标题": "Fetch title", "获取中…": "Fetching…",
+    "已获取标题": "Title fetched", "获取失败，已用域名代替": "Failed — using domain", "先填写正确的网址": "Enter a valid URL first",
+    "例如 GitHub": "e.g. GitHub", "请填写名称": "Please enter a name", "网址格式不正确": "Invalid URL",
+    "分类名称": "Category name", "例如 设计": "e.g. Design", "删除分类": "Delete category", "请填写分类名称": "Please enter a category name",
+    "称呼": "Name", "怎么称呼你": "What should we call you?", "称呼已更新": "Name updated",
+    "天气城市": "Weather city", "例如 杭州": "e.g. Hangzhou",
+    "外观": "Appearance", "主题色": "Accent", "密度": "Density", "舒适": "Comfortable", "紧凑": "Compact",
+    "背景": "Background", "极光": "Aurora", "每日壁纸": "Daily wallpaper", "自定义": "Custom", "无": "None",
+    "选择本地图片": "Choose local image", "也可以把图片直接拖到窗口里": "Or drag an image into the window",
+    "已使用本地图片 · 可拖入新图替换": "Local image active · drag a new one to replace",
+    "或输入图片 URL": "Or paste an image URL", "应用": "Apply",
+    "数据": "Data", "导入浏览器书签": "Import browser bookmarks", "HTML 或 Bookmarks 文件": "HTML or Bookmarks file",
+    "导出数据": "Export data", "JSON 备份": "JSON backup", "导入备份": "Import backup", "替换当前数据": "Replaces current data",
+    "重新导入书签预设": "Reimport bookmark preset", "合并 bookmarks.js": "Merge bookmarks.js", "清空所有数据": "Clear all data",
+    "GitHub 同步": "GitHub sync", "上传到仓库": "Upload to repo", "从仓库拉取": "Pull from repo",
+    "分支，如 main": "Branch, e.g. main", "文件路径，如 bento-data.json": "File path, e.g. bento-data.json",
+    "GitHub Token（contents 读写权限）": "GitHub token (contents read/write)",
+    "Token 只保存在本机浏览器里；建议用只授权该仓库的 Fine-grained token。": "Token is stored only in this browser. Use a fine-grained token scoped to this repo.",
+    "快捷键": "Shortcuts", "聚焦搜索": "Focus search", "编辑模式": "Edit mode", "清空搜索 / 关闭弹窗": "Clear search / close dialog", "搜索前缀": "Search prefix", "完成": "Done",
+    "搜索书签，或输入动作…": "Search bookmarks or run actions…",
+    "↑↓ 选择": "↑↓ Select", "↵ 打开": "↵ Open", "Esc 关闭": "Esc Close",
+    "动作": "Action", "没有匹配的结果": "No results",
+    "打开首页": "Open Home", "打开全部网站": "Open All sites", "打开待办": "Open Todos", "打开便签": "Open Notes", "打开专注计时": "Open Focus timer", "打开工具箱": "Open Toolbox", "打开汇率": "Open Rates",
+    "切换深浅色": "Toggle light / dark", "切换紧凑 / 舒适密度": "Toggle compact / comfortable density", "切换背景": "Cycle background", "切换编辑模式": "Toggle edit mode",
+    "导出 JSON 备份": "Export JSON backup", "上传数据到 GitHub": "Upload data to GitHub", "从 GitHub 拉取数据": "Pull data from GitHub", "刷新天气与汇率": "Refresh weather & rates", "打开设置": "Open settings",
+    "操作": "Action", "同步": "Sync",
+    "已导出 JSON 备份": "JSON backup exported", "已导入备份": "Backup imported", "文件不是有效的备份": "Invalid backup file",
+    "确定清空所有收藏、待办和便签？此操作不可撤销。": "Clear all bookmarks, todos and notes? This cannot be undone.",
+    "已恢复初始数据": "Data reset", "没有找到书签": "No bookmarks found", "文件是空的": "File is empty",
+    "没有新的书签需要导入": "No new bookmarks to import", "没有找到预置书签": "No preset found",
+    "图片读取失败": "Failed to read image", "壁纸加载失败，已恢复默认背景": "Wallpaper failed — restored default",
+    "壁纸已保存到本地": "Wallpaper saved locally", "壁纸已应用（未能持久化）": "Wallpaper applied (not persisted)", "壁纸已应用": "Wallpaper applied",
+    "图片地址不正确": "Invalid image URL", "请选择图片文件": "Please choose an image",
+    "背景已切换": "Background changed", "紧凑模式": "Compact mode", "舒适模式": "Comfortable mode",
+    "上传中…": "Uploading…", "拉取中…": "Pulling…", "已取消": "Cancelled", "上传失败": "Upload failed", "拉取失败": "Pull failed",
+    "需要仓库和 Token": "Repo and token required", "先填写仓库和 Token": "Enter repo and token first", "仓库格式应为 owner/repo": "Repo must be owner/repo",
+    "需要仓库名": "Repo name required", "已上传到 GitHub": "Uploaded to GitHub", "已从 GitHub 拉取": "Pulled from GitHub",
+    "导入会替换当前所有数据，确定继续？": "Import will replace all data. Continue?",
+    "拉取会替换当前所有数据，确定继续？": "Pull will replace all data. Continue?",
+    "靛蓝": "Indigo", "紫罗兰": "Violet", "青绿": "Teal", "玫瑰": "Rose", "琥珀": "Amber", "天蓝": "Sky",
+  };
+  const EN_PATTERNS = [
+    [/^(\d+) 个网站$/, "$1 sites"],
+    [/^(\d+) 个网站 · 拖拽排序，拖到左侧分类可移动$/, "$1 sites · drag to reorder, drop on a sidebar category to move"],
+    [/^(\d+) 个网站 · (\d+) 个分类$/, "$1 sites · $2 categories"],
+    [/^还有 (\d+) 条…$/, "$1 more…"],
+    [/^(\d+)时$/, "$1:00"],
+    [/^(.+) · 湿度 (\d+)%$/, (m, a, b) => `${EN[a] || a} · Humidity ${b}%`],
+    [/^最高 (-?\d+)° · 最低 (-?\d+)°$/, "High $1° · Low $2°"],
+    [/^已移动到「(.+)」$/, (m, a) => `Moved to "${a}"`],
+    [/^链接已存在于「(.+)」，仍要保存？$/, (m, a) => `Link already exists in "${a}". Save anyway?`],
+    [/^删除分类「(.+)」及其中的 (\d+) 个网站？$/, (m, a, b) => `Delete category "${a}" and its ${b} sites?`],
+    [/^已把 (\d+) 个书签整理进来$/, "Imported $1 bookmarks"],
+    [/^已新增 (\d+) 个书签$/, "Added $1 bookmarks"],
+    [/^导入完成：新增 (\d+) 个网站(?:，跳过 (\d+) 个重复)?(?:，忽略 (\d+) 个无效链接)?$/, (m, a, b, c) => `Imported: ${a} new sites${b ? `, skipped ${b} duplicates` : ""}${c ? `, ignored ${c} invalid links` : ""}`],
+    [/^天气城市已切换到 (.+)$/, "Weather city set to $1"],
+    [/^已上传 (.+)$/, "Uploaded $1"],
+    [/^已拉取 (.+)$/, "Pulled $1"],
+  ];
+  function trText(s) {
+    if (lang !== "en" || s === undefined || s === null) return s;
+    const str = String(s);
+    const m = str.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    if (!m) return str;
+    const key = m[2];
+    if (!key) return str;
+    let out = null;
+    if (Object.prototype.hasOwnProperty.call(EN, key)) out = EN[key];
+    else {
+      for (const [re, rep] of EN_PATTERNS) {
+        if (re.test(key)) { out = key.replace(re, rep); break; }
+      }
+    }
+    if (out === null || out === undefined) return str;
+    return m[1] + out + m[3];
+  }
+  const TL = trText;
+  const textOrig = new WeakMap();
+  const attrOrig = new WeakMap();
+  function setText(el, zh) {
+    if (!el) return;
+    const s = String(zh);
+    el.textContent = lang === "en" ? trText(s) : s;
+    const tn = el.firstChild;
+    if (tn && tn.nodeType === 3) textOrig.set(tn, { zh: s });
+  }
+  function translateDOM(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        const p = n.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        if (/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/.test(p.tagName)) return NodeFilter.FILTER_REJECT;
+        if (p.closest("[data-no-i18n], option")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    let n;
+    while ((n = walker.nextNode())) {
+      let rec = textOrig.get(n);
+      if (!rec) { rec = { zh: n.nodeValue }; textOrig.set(n, rec); }
+      n.nodeValue = lang === "en" ? trText(rec.zh) : rec.zh;
+    }
+    root.querySelectorAll("input, textarea, button, a, [title], [aria-label], [placeholder]").forEach((el) => {
+      if (el.hasAttribute("data-attr-manual")) return;
+      let rec = attrOrig.get(el);
+      if (!rec) {
+        rec = { title: el.getAttribute("title"), placeholder: el.getAttribute("placeholder"), aria: el.getAttribute("aria-label") };
+        attrOrig.set(el, rec);
+      }
+      for (const [attr, key] of [["title", "title"], ["placeholder", "placeholder"], ["aria-label", "aria"]]) {
+        const orig = rec[key];
+        if (orig === null || orig === undefined) continue;
+        el.setAttribute(attr, lang === "en" ? trText(orig) : orig);
+      }
+    });
+  }
+
   /* ══════════ view / runtime state ══════════ */
   let view = { type: "home" };
   let editing = false;
@@ -408,7 +580,8 @@
     const theme = resolveTheme();
     document.documentElement.dataset.theme = theme;
     themeIcon.innerHTML = theme === "dark" ? MOON : SUN;
-    $("themeBtn").title = theme === "dark" ? "切换到浅色" : "切换到深色";
+    $("themeBtn").title = lang === "en" ? (theme === "dark" ? "Switch to light" : "Switch to dark") : (theme === "dark" ? "切换到浅色" : "切换到深色");
+    $("themeBtn").setAttribute("aria-label", $("themeBtn").title);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme === "dark" ? "#05060a" : "#e6eaf1");
     applyAccent();
@@ -491,62 +664,14 @@
     }
   }
 
-  /* ══════════ window controls ══════════ */
-  const appWindow = $("appWindow");
-  let winOffset = { x: 0, y: 0 };
-  function applyWinOffset() {
-    if (document.body.classList.contains("win-full") || innerWidth <= 900) appWindow.style.transform = "";
-    else appWindow.style.transform = `translate(${winOffset.x}px, ${winOffset.y}px)`;
-  }
-  function showPill(which) {
-    $("restorePill").classList.toggle("hidden", which !== "restore");
-    $("minPill").classList.toggle("hidden", which !== "min");
-  }
-  $("tlClose").addEventListener("click", () => { document.body.classList.add("win-hidden"); showPill("restore"); });
-  $("tlMin").addEventListener("click", () => { document.body.classList.add("win-min"); showPill("min"); });
-  $("tlMax").addEventListener("click", () => {
-    document.body.classList.toggle("win-full");
-    $("tlMax").title = document.body.classList.contains("win-full") ? "还原窗口" : "铺满窗口";
-    applyWinOffset();
-  });
-  $("restorePill").addEventListener("click", () => { document.body.classList.remove("win-hidden"); showPill(null); });
-  $("minPill").addEventListener("click", () => { document.body.classList.remove("win-min"); showPill(null); });
-
-  (() => {
-    const bar = $("titlebar");
-    let dragging = false;
-    let start = null;
-    bar.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button") || document.body.classList.contains("win-full") || innerWidth <= 900) return;
-      dragging = true;
-      start = { x: e.clientX, y: e.clientY, ox: winOffset.x, oy: winOffset.y };
-      appWindow.classList.add("dragging");
-      bar.setPointerCapture(e.pointerId);
-    });
-    bar.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const nx = start.ox + (e.clientX - start.x);
-      const ny = start.oy + (e.clientY - start.y);
-      const maxX = Math.max(0, (innerWidth - appWindow.offsetWidth) / 2 + 120);
-      const maxY = Math.max(0, (innerHeight - appWindow.offsetHeight) / 2 + 120);
-      winOffset = { x: Math.max(-maxX, Math.min(maxX, nx)), y: Math.max(-maxY, Math.min(maxY, ny)) };
-      appWindow.style.transform = `translate(${winOffset.x}px, ${winOffset.y}px)`;
-    });
-    const endDrag = () => { if (!dragging) return; dragging = false; appWindow.classList.remove("dragging"); };
-    bar.addEventListener("pointerup", endDrag);
-    bar.addEventListener("pointercancel", endDrag);
-    bar.addEventListener("dblclick", (e) => {
-      if (e.target.closest("button")) return;
-      $("tlMax").click();
-    });
-  })();
-
   /* mobile sidebar */
   $("sidebarToggle").addEventListener("click", () => document.body.classList.toggle("side-open"));
   $("sidebarBackdrop").addEventListener("click", () => document.body.classList.remove("side-open"));
 
   /* ══════════ clock ══════════ */
   const WEEK = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+  const WEEK_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MONTH_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   function tick() {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, "0");
@@ -554,11 +679,17 @@
     const clock = $("clock");
     if (clock) clock.innerHTML = `${hh}:${mm}<small>:${String(now.getSeconds()).padStart(2, "0")}</small>`;
     const date = $("date");
-    if (date) date.textContent = `${now.getMonth() + 1} 月 ${now.getDate()} 日 · ${WEEK[now.getDay()]}`;
+    if (date) {
+      date.textContent = lang === "en"
+        ? `${WEEK_EN[now.getDay()]}, ${MONTH_EN[now.getMonth()]} ${now.getDate()}`
+        : `${now.getMonth() + 1} 月 ${now.getDate()} 日 · ${WEEK[now.getDay()]}`;
+    }
     const h = now.getHours();
-    const greet = h < 5 ? "夜深了" : h < 9 ? "早上好" : h < 12 ? "上午好" : h < 14 ? "中午好" : h < 18 ? "下午好" : "晚上好";
+    const greet = lang === "en"
+      ? (h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening")
+      : (h < 5 ? "夜深了" : h < 9 ? "早上好" : h < 12 ? "上午好" : h < 14 ? "中午好" : h < 18 ? "下午好" : "晚上好");
     const greeting = $("greeting");
-    if (greeting) greeting.innerHTML = `${greet}，<b>${esc(state.name)}</b>`;
+    if (greeting) greeting.innerHTML = lang === "en" ? `${greet}, <b>${esc(state.name)}</b>` : `${greet}，<b>${esc(state.name)}</b>`;
     const sideName = $("sideName");
     if (sideName) sideName.textContent = state.name;
     const sideAvatar = $("sideAvatar");
@@ -607,11 +738,11 @@
       .filter((x) => matchSite((x.site.title + " " + hostOf(x.site.url)).toLowerCase(), q))
       .slice(0, 8);
   }
-  function navItemHTML({ viewType, label, iconName, count, active, catId, hue }) {
+  function navItemHTML({ viewType, label, iconName, count, active, catId, hue, rawLabel }) {
     const style = hue !== undefined ? ` style="--hue:${hue}"` : "";
     return `<button class="nav-item${active ? " active" : ""}" data-view="${viewType}"${catId ? ` data-cat="${catId}"` : ""}>
       <span class="nav-ico${catId ? " cat-ico" : ""}"${style}>${icon(iconName)}</span>
-      <span class="nav-label">${esc(label)}</span>
+      <span class="nav-label"${rawLabel ? " data-no-i18n" : ""}>${esc(label)}</span>
       ${count !== undefined && count !== null ? `<span class="nav-count">${count}</span>` : ""}
     </button>`;
   }
@@ -630,8 +761,8 @@
         (matches.length
           ? matches.map(({ cat, site }) => `<a class="nav-result" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}">
               <span class="nav-result-icon">${faviconHTML(site.url, site.title)}</span>
-              <span class="nav-result-name">${highlightText(site.title, q)}</span>
-              <span class="nav-result-cat">${esc(cat.name)}</span>
+              <span class="nav-result-name" data-no-i18n>${highlightText(site.title, q)}</span>
+              <span class="nav-result-cat" data-no-i18n>${esc(cat.name)}</span>
             </a>`).join("")
           : `<div class="nav-empty">没有匹配的网站</div>`) +
         `</div>`;
@@ -669,10 +800,12 @@
         active: isActive("category", c.id),
         catId: c.id,
         hue: catHue(c.name),
+        rawLabel: true,
       }));
       html += group(def.key, def.label, items);
     }
     sideNav.innerHTML = html;
+    translateDOM(sideNav);
   }
 
   /* ══════════ view router ══════════ */
@@ -737,8 +870,8 @@
         data-search="${esc((site.title + " " + host).toLowerCase())}" draggable="${editing}" style="--i:${i}">
       <a class="tile-main" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" title="${esc(site.title)} · ${esc(site.url)}">
         <span class="tile-icon">${faviconHTML(site.url, site.title)}</span>
-        <span class="tile-name">${esc(site.title)}</span>
-        <span class="tile-host">${esc(host)}</span>
+        <span class="tile-name" data-no-i18n>${esc(site.title)}</span>
+        <span class="tile-host" data-no-i18n>${esc(host)}</span>
       </a>
       ${site.pinned ? `<span class="tile-pin" title="已置顶">${PIN_SVG}</span>` : ""}
       <span class="tile-actions">
@@ -753,7 +886,7 @@
     const hasRec = state.categories.some((c) => c.items.some((i) => i.pinned || (state.hits[i.url] && state.hits[i.url].count > 0)));
     const freqHtml = freq.map(({ cat, site }) => `<a class="freq-tile spot" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" data-title="${esc(site.title)}" title="${esc(site.title)} · ${esc(site.url)}">
       <span class="freq-ico">${faviconHTML(site.url, site.title)}</span>
-      <span class="freq-name">${esc(site.title)}</span>
+      <span class="freq-name" data-no-i18n>${esc(site.title)}</span>
       ${site.pinned ? `<span class="freq-pin">${PIN_SVG}</span>` : ""}
     </a>`).join("");
     return `<section class="freq-section anim" style="--i:0">
@@ -803,7 +936,7 @@
     const tiles = cat.items.map((s, i) => tileHTML(cat, s, i)).join("");
     return `<div class="view-head anim" style="--i:0">
         <span class="view-icon" style="--hue:${hue}">${icon(catIconKey(cat.name))}</span>
-        <div class="view-head-text"><h2>${esc(cat.name)}</h2><span>${cat.items.length} 个网站${editing ? " · 拖拽排序，拖到左侧分类可移动" : ""}</span></div>
+        <div class="view-head-text"><h2 data-no-i18n>${esc(cat.name)}</h2><span>${cat.items.length} 个网站${editing ? " · 拖拽排序，拖到左侧分类可移动" : ""}</span></div>
         <div class="view-head-actions">
           <button class="btn primary" data-act="add-site" data-cat="${cat.id}">${icon("plus")} 添加网站</button>
           <button class="btn ghost edit-only" data-act="edit-cat" data-cat="${cat.id}">编辑分类</button>
@@ -820,7 +953,7 @@
       const hue = catHue(cat.name);
       const tiles = cat.items.map((s, i) => tileHTML(cat, s, i)).join("");
       return `<section class="all-group" data-cat="${cat.id}">
-        <div class="group-head"><span class="group-ico" style="--hue:${hue}">${icon(catIconKey(cat.name))}</span><h3>${esc(cat.name)}</h3><span class="group-count">${cat.items.length}</span></div>
+        <div class="group-head"><span class="group-ico" style="--hue:${hue}">${icon(catIconKey(cat.name))}</span><h3 data-no-i18n>${esc(cat.name)}</h3><span class="group-count">${cat.items.length}</span></div>
         <div class="tile-grid">${tiles}</div>
       </section>`;
     }).join("");
@@ -833,7 +966,7 @@
   }
 
   function renderView() {
-    $("viewTitle").textContent = viewTitleText();
+    setText($("viewTitle"), viewTitleText());
     if (view.type === "home") viewEl.innerHTML = homeHTML();
     else if (view.type === "all") viewEl.innerHTML = allHTML();
     else if (view.type === "category") viewEl.innerHTML = categoryViewHTML(view.catId);
@@ -859,6 +992,7 @@
     } else if (view.type === "fx") {
       paintFxState();
     }
+    translateDOM(viewEl);
   }
 
   function updateStats() {
@@ -871,8 +1005,14 @@
   /* ══════════ search (toolbar) ══════════ */
   function currentEngine() { return ENGINES.find((e) => e.id === state.engine) || ENGINES[0]; }
   function renderEngine() {
-    $("engineLabel").textContent = currentEngine().label;
-    searchInput.placeholder = `搜索网站，或输入关键词用${currentEngine().label}搜索`;
+    const e = currentEngine();
+    setText($("engineLabel"), e.label);
+    const zh = `搜索网站，或输入关键词用${e.label}搜索`;
+    const en = `Search sites, or press Enter to search with ${EN[e.label] || e.label}`;
+    let rec = attrOrig.get(searchInput);
+    if (!rec) { rec = { title: null, placeholder: null, aria: null }; attrOrig.set(searchInput, rec); }
+    rec.placeholder = zh;
+    searchInput.setAttribute("placeholder", lang === "en" ? en : zh);
   }
   $("engineBtn").addEventListener("click", () => {
     const i = ENGINES.findIndex((e) => e.id === state.engine);
@@ -1065,6 +1205,7 @@
     if (st) st.textContent = left;
     if (!state.todos.length) {
       mount.innerHTML = '<div class="empty-note">没有待办，添加一条试试。</div>';
+      translateDOM(mount);
       return;
     }
     const limit = view.type === "home" ? 4 : 200;
@@ -1072,12 +1213,13 @@
     mount.innerHTML = list.map((t) => `<div class="todo-item ${t.done ? "done" : ""}" data-id="${t.id}" draggable="true">
         <button class="todo-check" data-act="toggle-todo" title="${t.done ? "标记为未完成" : "完成"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5L20 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="todo-prio${t.priority ? " p" + t.priority : ""}" data-act="prio-todo" title="点击切换优先级"></button>
-        <span class="todo-text">${esc(t.text)}</span>
+        <span class="todo-text" data-no-i18n>${esc(t.text)}</span>
         <button class="todo-del" data-act="del-todo" title="删除">×</button>
       </div>`).join("");
     if (view.type === "home" && state.todos.length > limit) {
       mount.insertAdjacentHTML("beforeend", `<div class="empty-note" style="padding:4px 8px">还有 ${state.todos.length - limit} 条…</div>`);
     }
+    translateDOM(mount);
   }
 
   let noteTimer = null;
@@ -1113,11 +1255,13 @@
       mount.innerHTML =
         '<div class="empty-note" style="grid-column:1/-1;padding:0 2px 6px">还没有打开记录，先试试这些：</div>' +
         picks.map((r, i) => `<a class="recent-row" href="${esc(r.site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-url="${esc(r.site.url)}">
-          <span class="rank">${i + 1}</span>${faviconHTML(r.site.url, r.site.title)}<span class="name">${esc(r.site.title)}</span><span class="count">${esc(r.cat.name)}</span></a>`).join("");
+          <span class="rank">${i + 1}</span>${faviconHTML(r.site.url, r.site.title)}<span class="name" data-no-i18n>${esc(r.site.title)}</span><span class="count" data-no-i18n>${esc(r.cat.name)}</span></a>`).join("");
+      translateDOM(mount);
       return;
     }
     mount.innerHTML = rows.map((r, i) => `<a class="recent-row" href="${esc(r.site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-url="${esc(r.site.url)}">
-      <span class="rank">${i + 1}</span>${faviconHTML(r.site.url, r.site.title)}<span class="name">${esc(r.site.title)}</span><span class="count">${r.hit.count}</span></a>`).join("");
+      <span class="rank">${i + 1}</span>${faviconHTML(r.site.url, r.site.title)}<span class="name" data-no-i18n>${esc(r.site.title)}</span><span class="count">${r.hit.count}</span></a>`).join("");
+    translateDOM(mount);
   }
 
   /* ══════════ weather ══════════ */
@@ -1152,6 +1296,7 @@
     if (weatherData) { paintWeather(weatherData, weatherData.name || state.city); return; }
     if (weatherError) {
       body.innerHTML = '<div class="empty-note">天气加载失败，<button class="mini-link" data-act="weather-refresh">重试</button></div>';
+      translateDOM(body);
       return;
     }
     body.innerHTML = '<div class="weather-skeleton"></div>';
@@ -1234,6 +1379,7 @@
       </div>
       ${hoursHtml}
       <div class="weather-foot"><span>最高 ${d.max}° · 最低 ${d.min}°</span><span>${esc(name)}</span></div>`;
+    translateDOM(body);
   }
 
   /* ══════════ fx ══════════ */
@@ -1245,6 +1391,7 @@
     if (fxRates) { paintFx(fxRates); return; }
     if (fxError) {
       body.innerHTML = '<div class="empty-note">汇率加载失败，<button class="mini-link" data-act="fx-refresh">重试</button></div>';
+      translateDOM(body);
       return;
     }
     body.innerHTML = '<div class="weather-skeleton"></div>';
@@ -1291,6 +1438,7 @@
       ["1 HKD", `¥${(cny / r.HKD).toFixed(3)}`],
     ];
     body.innerHTML = rows.map(([cur, val]) => `<div class="fx-row"><span class="cur">${cur}</span><span class="val">${val}</span></div>`).join("");
+    translateDOM(body);
   }
 
   /* ══════════ pomodoro ══════════ */
@@ -1300,13 +1448,13 @@
     if (!time) return;
     time.textContent = `${String(Math.floor(pomo.left / 60)).padStart(2, "0")}:${String(pomo.left % 60).padStart(2, "0")}`;
     const mode = $("pomoMode");
-    if (mode) mode.textContent = pomo.mode === "focus" ? "专注 25 分钟" : "休息 5 分钟";
+    if (mode) setText(mode, pomo.mode === "focus" ? "专注 25 分钟" : "休息 5 分钟");
     const bar = $("pomoBar");
     if (bar) bar.style.width = `${Math.round(((pomo.total - pomo.left) / pomo.total) * 100)}%`;
     const toggle = $("pomoToggle");
-    if (toggle) toggle.textContent = pomo.running ? "暂停" : pomo.left < pomo.total ? "继续" : "开始";
+    if (toggle) setText(toggle, pomo.running ? "暂停" : pomo.left < pomo.total ? "继续" : "开始");
     const sw = $("pomoSwitch");
-    if (sw) sw.textContent = pomo.mode === "focus" ? "休息 5 分钟" : "开始专注";
+    if (sw) setText(sw, pomo.mode === "focus" ? "休息 5 分钟" : "开始专注");
     const card = $("pomoCard");
     if (card) card.classList.toggle("running", pomo.running);
   }
@@ -1368,15 +1516,15 @@
     const out = $("calcResult");
     if (!input || !out) return;
     const raw = input.value.trim();
-    if (!raw) { out.textContent = "= 0"; return; }
+    if (!raw) { setText(out, "= 0"); return; }
     const expr = raw.replace(/[×xX]/g, "*").replace(/÷/g, "/").replace(/\^/g, "**").replace(/，/g, ",");
-    if (!/^[0-9+\-*/().,%\s]+$/.test(expr)) { out.textContent = "不支持的表达式"; return; }
+    if (!/^[0-9+\-*/().,%\s]+$/.test(expr)) { setText(out, "不支持的表达式"); return; }
     try {
       const val = Function(`"use strict"; return (${expr})`)();
       if (typeof val !== "number" || !isFinite(val)) throw new Error("nan");
-      out.textContent = "= " + Number(val.toPrecision(12));
+      setText(out, "= " + Number(val.toPrecision(12)));
     } catch {
-      out.textContent = "算式有误";
+      setText(out, "算式有误");
     }
   }
   function tsConvert() {
@@ -1384,13 +1532,13 @@
     const out = $("tsResult");
     if (!input || !out) return;
     const raw = input.value.trim();
-    if (!raw) { out.textContent = `${fmtDateTime(Date.now())}  ·  ${Math.floor(Date.now() / 1000)}`; return; }
+    if (!raw) { setText(out, `${fmtDateTime(Date.now())}  ·  ${Math.floor(Date.now() / 1000)}`); return; }
     let ms = NaN;
     if (/^\d{10}$/.test(raw)) ms = Number(raw) * 1000;
     else if (/^\d{13}$/.test(raw)) ms = Number(raw);
     else ms = Date.parse(raw.replace(/\//g, "-"));
-    if (!isFinite(ms)) { out.textContent = "无法识别的时间格式"; return; }
-    out.textContent = `${fmtDateTime(ms)}  ·  ${Math.floor(ms / 1000)}`;
+    if (!isFinite(ms)) { setText(out, "无法识别的时间格式"); return; }
+    setText(out, `${fmtDateTime(ms)}  ·  ${Math.floor(ms / 1000)}`);
   }
 
   /* ══════════ dialogs / CRUD ══════════ */
@@ -1406,7 +1554,7 @@
   }
   function openSiteDialog(catId, site) {
     editingSite = site ? { catId, siteId: site.id } : null;
-    $("siteDlgTitle").textContent = site ? "编辑网站" : "添加网站";
+    setText($("siteDlgTitle"), site ? "编辑网站" : "添加网站");
     $("fTitle").value = site ? site.title : "";
     $("fUrl").value = site ? site.url : "";
     fillCategorySelect(catId || (state.categories[0] || {}).id);
@@ -1425,7 +1573,7 @@
     if (!cat) return;
     const isOwn = (c, i) => editingSite && c.id === editingSite.catId && i.id === editingSite.siteId;
     const dupCat = state.categories.find((c) => c.items.some((i) => normKey(i.url) === normKey(url) && !isOwn(c, i)));
-    if (dupCat && !confirm(`链接已存在于「${dupCat.name}」，仍要保存？`)) return;
+    if (dupCat && !confirm(TL(`链接已存在于「${dupCat.name}」，仍要保存？`))) return;
     if (editingSite) {
       const from = state.categories.find((c) => c.id === editingSite.catId);
       const site = from && from.items.find((i) => i.id === editingSite.siteId);
@@ -1450,7 +1598,7 @@
     const btn = $("fetchTitleBtn");
     if (!url) { toast("先填写正确的网址"); return; }
     btn.disabled = true;
-    btn.textContent = "获取中…";
+    setText(btn, "获取中…");
     try {
       const res = await fetchTimeout(`https://api.microlink.io/?url=${encodeURIComponent(url)}`, { headers: { Accept: "application/json" } }, 9000);
       const j = await res.json();
@@ -1463,12 +1611,12 @@
       toast("获取失败，已用域名代替");
     } finally {
       btn.disabled = false;
-      btn.textContent = "抓标题";
+      setText(btn, "抓标题");
     }
   });
   function openCatDialog(cat) {
     editingCat = cat ? cat.id : null;
-    $("catDlgTitle").textContent = cat ? "编辑分类" : "新建分类";
+    setText($("catDlgTitle"), cat ? "编辑分类" : "新建分类");
     $("fCatName").value = cat ? cat.name : "";
     $("catDeleteBtn").style.display = cat ? "" : "none";
     catDlg.showModal();
@@ -1492,7 +1640,7 @@
   $("catDeleteBtn").addEventListener("click", () => {
     const cat = state.categories.find((c) => c.id === editingCat);
     if (!cat) return;
-    if (!confirm(`删除分类「${cat.name}」及其中的 ${cat.items.length} 个网站？`)) return;
+    if (!confirm(TL(`删除分类「${cat.name}」及其中的 ${cat.items.length} 个网站？`))) return;
     state.categories = state.categories.filter((c) => c.id !== cat.id);
     if (view.type === "category" && view.catId === cat.id) view = { type: "home" };
     catDlg.close();
@@ -1529,6 +1677,7 @@
       <button data-ctx="copy">复制链接</button>
       <div class="sep"></div>
       <button data-ctx="del" class="danger">删除</button>`;
+    translateDOM(ctxMenu);
     ctxMenu.classList.remove("hidden");
     const rect = ctxMenu.getBoundingClientRect();
     ctxMenu.style.left = Math.max(8, Math.min(x, innerWidth - rect.width - 8)) + "px";
@@ -1904,7 +2053,7 @@
     const file = e.target.files && e.target.files[0];
     e.target.value = "";
     if (!file) return;
-    if (!confirm("导入会替换当前所有数据，确定继续？")) return;
+    if (!confirm(TL("导入会替换当前所有数据，确定继续？"))) return;
     try {
       const data = JSON.parse(await file.text());
       state = normalizeState(data);
@@ -1917,7 +2066,7 @@
     }
   });
   $("resetBtn").addEventListener("click", () => {
-    if (!confirm("确定清空所有收藏、待办和便签？此操作不可撤销。")) return;
+    if (!confirm(TL("确定清空所有收藏、待办和便签？此操作不可撤销。"))) return;
     store.removeItem(KEY);
     state = normalizeState(SEED);
     refreshAll();
@@ -1930,7 +2079,7 @@
   const SYNC_TOKEN_KEY = "bento-sync-token";
   function syncMsg(text, cls) {
     const el = $("syncMsg");
-    el.textContent = text || "";
+    setText(el, text || "");
     el.className = "tool-msg" + (cls ? " " + cls : "");
   }
   function renderAccentRow(row) {
@@ -1939,6 +2088,7 @@
       const a = ACCENTS[id];
       return `<button class="accent-dot${state.accent === id ? " on" : ""}" data-accent="${id}" title="${esc(a.name)}" style="background:${a[theme]}"></button>`;
     }).join("");
+    translateDOM(row);
   }
   function updateSeg(seg) {
     if (!seg) return;
@@ -1965,7 +2115,7 @@
     const row = $("wpCustomRow");
     if (row) row.classList.toggle("hidden", state.wallpaper !== "custom");
     const msg = $("wpLocalMsg");
-    if (msg) msg.textContent = state.wallpaperLocal && localWallpaper ? "已使用本地图片 · 可拖入新图替换" : "也可以把图片直接拖到窗口里";
+    if (msg) setText(msg, state.wallpaperLocal && localWallpaper ? "已使用本地图片 · 可拖入新图替换" : "也可以把图片直接拖到窗口里");
     updateSeg(seg);
   }
   $("accentRow").addEventListener("click", (e) => {
@@ -2087,7 +2237,7 @@
       if (!res.ok) throw new Error((await res.json()).message || "拉取失败");
       const j = await res.json();
       const data = JSON.parse(b64Decode(j.content || ""));
-      if (!confirm("拉取会替换当前所有数据，确定继续？")) { syncMsg("已取消"); return; }
+      if (!confirm(TL("拉取会替换当前所有数据，确定继续？"))) { syncMsg("已取消"); return; }
       state = normalizeState(data);
       saveSyncFields();
       refreshAll();
@@ -2142,6 +2292,7 @@
     renderAccentRow($("accentRow"));
     renderDensitySeg();
     renderWallpaperSeg();
+    translateDOM(document.body);
   }
 
   function openMenu() {
@@ -2156,6 +2307,7 @@
     renderDensitySeg();
     renderWallpaperSeg();
     syncMsg("");
+    translateDOM(menuDlg);
     menuDlg.showModal();
     requestAnimationFrame(updateAllSegs);
   }
@@ -2193,13 +2345,25 @@
   }
   function renderCmdk(qRaw) {
     const q = qRaw.trim().toLowerCase();
-    const actions = actionList().filter((a) => !q || matchSite((a.title + " " + a.meta).toLowerCase(), q)).slice(0, q ? 8 : 6);
+    const actions = actionList()
+      .filter((a) => {
+        if (!q) return true;
+        const zh = (a.title + " " + a.meta).toLowerCase();
+        const en = `${EN[a.title] || a.title} ${EN[a.meta] || a.meta}`.toLowerCase();
+        return matchSite(zh, q) || matchSite(en, q);
+      })
+      .slice(0, q ? 8 : 6);
     const sites = allSites()
       .map((x) => ({
         kind: "site", title: x.site.title, meta: x.cat.name, url: x.site.url,
         run: () => { recordHit(x.site.url); window.open(x.site.url, "_blank", "noopener"); },
       }))
-      .filter((s) => !q || matchSite((s.title + " " + s.meta + " " + hostOf(s.url)).toLowerCase(), q))
+      .filter((s) => {
+        if (!q) return true;
+        const zh = (s.title + " " + s.meta + " " + hostOf(s.url)).toLowerCase();
+        const en = (s.title + " " + (EN[s.meta] || s.meta) + " " + hostOf(s.url)).toLowerCase();
+        return matchSite(zh, q) || matchSite(en, q);
+      })
       .slice(0, q ? 14 : 6);
     if (q) sites.sort((a, b) => (a.title.toLowerCase().includes(q) ? 0 : 1) - (b.title.toLowerCase().includes(q) ? 0 : 1));
     cmdkResults = [...actions, ...sites];
@@ -2209,14 +2373,16 @@
     }
     cmdkActive = Math.min(cmdkActive, cmdkResults.length - 1);
     cmdkList.innerHTML = cmdkResults.map((r, i) => {
-      const ico = r.kind === "site" ? faviconHTML(r.url, r.title) : ACTION_ICON;
+      const isSite = r.kind === "site";
+      const ico = isSite ? faviconHTML(r.url, r.title) : ACTION_ICON;
       return `<div class="cmdk-item${i === cmdkActive ? " active" : ""}" data-i="${i}">
         <span class="cmdk-icon">${ico}</span>
-        <span class="cmdk-name">${highlightText(r.title, q)}</span>
-        ${r.kind === "action" ? '<span class="cmdk-kind">动作</span>' : ""}
-        <span class="cmdk-meta">${esc(r.meta || "")}</span>
+        <span class="cmdk-name"${isSite ? " data-no-i18n" : ""}>${highlightText(r.title, q)}</span>
+        ${isSite ? "" : '<span class="cmdk-kind">动作</span>'}
+        <span class="cmdk-meta"${isSite ? " data-no-i18n" : ""}>${esc(r.meta || "")}</span>
       </div>`;
     }).join("");
+    translateDOM(cmdkList);
     const active = cmdkList.querySelector(".cmdk-item.active");
     if (active && active.scrollIntoView) active.scrollIntoView({ block: "nearest" });
   }
@@ -2329,13 +2495,13 @@
         const msg = $("jsonMsg");
         if (!el) return;
         if (act === "json-copy") {
-          copyText(el.value).then((ok) => { if (msg) { msg.textContent = ok ? "已复制" : "复制失败"; msg.className = "tool-msg " + (ok ? "ok" : "err"); } });
+          copyText(el.value).then((ok) => { if (msg) { setText(msg, ok ? "已复制" : "复制失败"); msg.className = "tool-msg " + (ok ? "ok" : "err"); } });
         } else {
           try {
             el.value = act === "json-format" ? JSON.stringify(JSON.parse(el.value), null, 2) : JSON.stringify(JSON.parse(el.value));
-            if (msg) { msg.textContent = act === "json-format" ? "已格式化" : "已压缩"; msg.className = "tool-msg ok"; }
+            if (msg) { setText(msg, act === "json-format" ? "已格式化" : "已压缩"); msg.className = "tool-msg ok"; }
           } catch {
-            if (msg) { msg.textContent = "JSON 无效"; msg.className = "tool-msg err"; }
+            if (msg) { setText(msg, "JSON 无效"); msg.className = "tool-msg err"; }
           }
         }
         return;
@@ -2345,13 +2511,13 @@
         const msg = $("b64Msg");
         if (!el) return;
         if (act === "b64-copy") {
-          copyText(el.value).then((ok) => { if (msg) { msg.textContent = ok ? "已复制" : "复制失败"; msg.className = "tool-msg " + (ok ? "ok" : "err"); } });
+          copyText(el.value).then((ok) => { if (msg) { setText(msg, ok ? "已复制" : "复制失败"); msg.className = "tool-msg " + (ok ? "ok" : "err"); } });
         } else {
           try {
             el.value = act === "b64-encode" ? b64Encode(el.value) : b64Decode(el.value);
-            if (msg) { msg.textContent = act === "b64-encode" ? "已编码" : "已解码"; msg.className = "tool-msg ok"; }
+            if (msg) { setText(msg, act === "b64-encode" ? "已编码" : "已解码"); msg.className = "tool-msg ok"; }
           } catch {
-            if (msg) { msg.textContent = "不是有效的 Base64"; msg.className = "tool-msg err"; }
+            if (msg) { setText(msg, "不是有效的 Base64"); msg.className = "tool-msg err"; }
           }
         }
         return;
@@ -2407,6 +2573,37 @@
     }
   });
 
+  function applyLang() {
+    document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+    document.title = lang === "en" ? "Bento · My Workspace" : "Bento · 我的工具台";
+    const label = $("langLabel");
+    if (label) label.textContent = lang === "en" ? "中" : "EN";
+    const lb = $("langBtn");
+    if (lb) {
+      lb.title = lang === "en" ? "Switch language" : "切换中英文";
+      lb.setAttribute("aria-label", lb.title);
+    }
+    renderEngine();
+    applyTheme();
+    renderSidebar();
+    renderView();
+    renderDensitySeg();
+    renderWallpaperSeg();
+    translateDOM(document.body);
+    tick();
+    if ($("todoList")) renderTodos();
+    if ($("weatherBody")) paintWeatherState();
+    if ($("fxBody")) paintFxState();
+    if (cmdk.open) renderCmdk(cmdkInput.value);
+    updateAllSegs();
+  }
+  $("langBtn").addEventListener("click", () => {
+    lang = lang === "en" ? "zh" : "en";
+    state.lang = lang;
+    save();
+    applyLang();
+  });
+
   /* ══════════ first-run preset & boot ══════════ */
   function applyPresetBookmarks() {
     const preset = window.BENTO_PRESET;
@@ -2443,6 +2640,11 @@
 
   const presetCount = applyPresetBookmarks();
   $("addCatBtn").classList.add("hidden");
+  document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+  document.title = lang === "en" ? "Bento · My Workspace" : "Bento · 我的工具台";
+  $("langLabel").textContent = lang === "en" ? "中" : "EN";
+  $("langBtn").title = lang === "en" ? "Switch language" : "切换中英文";
+  $("langBtn").setAttribute("aria-label", $("langBtn").title);
   applyTheme();
   applyDensity();
   if (state.wallpaper === "custom" && state.wallpaperLocal) {
@@ -2456,6 +2658,7 @@
   renderSidebar();
   renderView();
   updateAllSegs();
+  translateDOM(document.body);
   loadWeather(false);
   loadFx(false);
   if (presetCount) setTimeout(() => toast(`已把 ${presetCount} 个书签整理进来`), 700);
