@@ -41,6 +41,15 @@
 - 点工具栏「导入书签」会直接扫描本机 Chrome 各配置的书签，自动去重 + 按规则归类并合并新收藏（本地服务没启动时会回退到选择 HTML / Bookmarks 文件）
 - 设置 → 外观 → 背景 → 自定义 → 「选择本地图片」可直接选本地图片（自动压缩存 IndexedDB，刷新保留）；也可以把图片拖进窗口
 
+## Chrome 扩展（推荐给所有人和一键同步）
+
+`extension/` 是可直接加载的 Chrome Manifest V3 扩展：
+
+- `chrome://extensions/` → 打开「开发者模式」→「加载已解压的扩展程序」→ 选择 `extension/`
+- 点扩展图标 →「同步全部书签到 Bento」：不需要本地 Node 服务，不需要导出 HTML；会自动打开 Bento 或在已打开的 Bento 页面直接导入
+- 开启「自动捕捉新收藏」后，Chrome 新增的书签会进入待导入队列（图标带角标），打开 Bento 页面时自动合并；自动去重 + 按文件夹/通用规则归类
+- 扩展只在本机读取 `bookmarks`，直接写入 Bento 页面，不经过第三方服务器；详见 `extension/README.md`
+
 ## 书签增量同步
 
 ```bash
@@ -57,6 +66,9 @@ node scripts/sync-chrome-bookmarks.mjs --profile "Profile 1"
 - `fonts/Inter-latin.woff2` — Inter 字体源文件（已内嵌进 CSS）
 - `manifest.json` / `sw.js` / `icons/` — PWA
 - `scripts/sync-chrome-bookmarks.mjs` — 书签整理脚本
+- `scripts/local-server.mjs` / `start-local.cmd` — 本地托管 + 一键扫描 Chrome 书签服务
+- `extension/` — Chrome 书签同步扩展（清单、后台、内容脚本、弹窗）
+- `bento-extension.zip` — 扩展压缩包；网站侧边栏下载图标、登录页链接、设置 → 浏览器扩展、命令面板均可直接下载
 - `preview.png` — 截图；`_archive/` — 旧主题文件（未跟踪）
 
 ## 说明

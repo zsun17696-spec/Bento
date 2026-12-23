@@ -495,6 +495,9 @@
     "导入浏览器书签": "Import browser bookmarks", "还没有网站，先点工具栏「导入书签」或添加网站。": "No sites yet. Use \"Import bookmarks\" or add a site first.",
     "导入浏览器书签（本地一键扫描，或选择 HTML / Bookmarks 文件）": "Import browser bookmarks (one-click local scan, or choose an HTML / Bookmarks file)",
     "显示名称": "Display name", "本地扫描或选择文件": "Local scan or choose file",
+    "浏览器扩展": "Browser extension", "下载 Chrome 扩展": "Download Chrome extension", "解压后加载": "Unzip, then load unpacked",
+    "下载 Chrome 扩展 · 一键同步书签": "Download Chrome extension · one-click bookmark sync",
+    "下载并解压 → 打开 chrome://extensions 开启开发者模式 → 加载已解压的扩展程序 → 选择解压后的文件夹；之后点扩展图标即可一键同步书签、自动捕捉新收藏。": "Download and unzip → open chrome://extensions, enable Developer mode → Load unpacked → choose the unzipped folder. Then click the extension icon to sync bookmarks and auto-capture new ones.",
     "暗度": "Dim", "模糊": "Blur",
     "整理未分类": "Tidy uncategorized", "按规则归类「导入」": "Auto-sort \"Import\"", "没有需要整理的网站": "Nothing to tidy",
     "从常用移除": "Remove from Frequent", "已调整常用顺序": "Frequent order updated",
@@ -2448,6 +2451,13 @@
     }
     return null;
   }
+  window.addEventListener("bento-import-bookmarks", (e) => {
+    const items = e && e.detail;
+    if (!Array.isArray(items) || !items.length) return;
+    const authScreen = $("authScreen");
+    if (authScreen && !authScreen.hidden) return;
+    mergeBookmarks(items);
+  });
   async function importFromBrowser() {
     toast("正在扫描本地浏览器书签…");
     const data = await fetchLocalBookmarks();
@@ -2464,6 +2474,14 @@
     importBookmarkText(text);
   }
 
+  function downloadExtension() {
+    const a = document.createElement("a");
+    a.href = "./bento-extension.zip";
+    a.download = "bento-extension.zip";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
   function exportData() {
     const payload = { ...state, exportedAt: new Date().toISOString() };
     download(`bento-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2));
@@ -3046,6 +3064,7 @@
       { kind: "action", title: "导出 JSON 备份", meta: "数据", run: exportData },
       { kind: "action", title: "重新导入书签预设", meta: "数据", run: reloadPreset },
       { kind: "action", title: "整理未分类", meta: "数据", run: tidyUncategorized },
+      { kind: "action", title: "下载 Chrome 扩展", meta: "工具", run: downloadExtension },
       { kind: "action", title: "上传数据到 GitHub", meta: "同步", run: syncPush },
       { kind: "action", title: "从 GitHub 拉取数据", meta: "同步", run: syncPull },
       { kind: "action", title: "刷新天气与汇率", meta: "工具", run: () => { loadWeather(true); loadFx(true); } },

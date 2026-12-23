@@ -26,6 +26,9 @@
     <nav class="side-nav" id="sideNav" aria-label="导航"></nav>
     <div class="side-foot">
       <button class="side-user" id="userBtn" type="button" title="账号"><span class="side-avatar" id="sideAvatar">L</span><span id="sideName">liam</span></button>
+      <a class="side-link" id="extSideLink" href="./bento-extension.zip" download="bento-extension.zip" title="下载 Chrome 扩展" aria-label="下载 Chrome 扩展">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/></svg>
+      </a>
       <a class="side-link" href="https://github.com/zsun17696-spec/Bento" target="_blank" rel="noopener noreferrer" title="GitHub 源码" aria-label="GitHub">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.5 2.87 8.32 6.84 9.67.5.09.68-.22.68-.49 0-.24-.01-.87-.01-1.7-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.7 0 0 .84-.27 2.75 1.05A9.36 9.36 0 0 1 12 6.84c.85 0 1.7.12 2.5.34 1.91-1.32 2.75-1.05 2.75-1.05.55 1.4.2 2.44.1 2.7.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
       </a>
@@ -101,6 +104,7 @@
     </form>
     <div class="auth-or">或</div>
     <button class="btn ghost auth-guest" id="authGuest" type="button">先不登录，使用本机数据</button>
+    <a class="auth-ext" href="./bento-extension.zip" download="bento-extension.zip">下载 Chrome 扩展 · 一键同步书签</a>
     <p class="auth-note">账号仅保存在当前浏览器本地（无需服务器）。登录后可一键导入本机浏览器书签。</p>
   </div>
 </div>
@@ -289,6 +293,16 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 13h10l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg>
         清空所有数据
       </button>
+    </div>
+
+    <div class="dlg-section">
+      <h4>浏览器扩展</h4>
+      <a class="menu-item" id="extDownloadBtn" href="./bento-extension.zip" download="bento-extension.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/></svg>
+        下载 Chrome 扩展
+        <span class="hint">解压后加载</span>
+      </a>
+      <div class="sync-note">下载并解压 → 打开 chrome://extensions 开启开发者模式 → 加载已解压的扩展程序 → 选择解压后的文件夹；之后点扩展图标即可一键同步书签、自动捕捉新收藏。</div>
     </div>
 
     <div class="dlg-section">

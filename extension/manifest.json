@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Bento 书签同步",
+  "version": "1.0.0",
+  "description": "一键把 Chrome 书签同步到 Bento 工具台，并自动捕捉新增收藏。",
+  "permissions": ["bookmarks", "storage", "tabs"],
+  "host_permissions": [
+    "https://zsun17696-spec.github.io/Bento/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Bento 书签同步",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://zsun17696-spec.github.io/Bento/*",
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bento 书签同步</title>
+<link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+<main class="card">
+  <header class="head">
+    <span class="logo">B</span>
+    <div>
+      <h1>Bento 书签同步</h1>
+      <p>把 Chrome 收藏一键送到 Bento 工具台</p>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><b id="total">-</b><span>浏览器书签</span></div>
+    <div class="stat"><b id="pending">0</b><span>等待导入</span></div>
+    <div class="stat"><b id="synced">0</b><span>已同步</span></div>
+  </section>
+
+  <label class="toggle">
+    <span>
+      <strong>自动捕捉新收藏</strong>
+      <small>新增书签时自动加入待导入队列，打开 Bento 即同步</small>
+    </span>
+    <input type="checkbox" id="autoSync" checked />
+    <i class="switch"></i>
+  </label>
+
+  <button class="primary" id="syncAll" type="button">同步全部书签到 Bento</button>
+  <div class="msg" id="msg">正在读取状态…</div>
+
+  <button class="ghost" id="openBento" type="button">打开 Bento 工具台</button>
+  <p class="note">需要先打开 Bento 页面并登录（或选择游客模式）；页面没开时会自动打开。书签只在本机由扩展读取，直接写入页面，不经过第三方服务器。</p>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>
