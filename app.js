@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  /* ── storage ─────────────────────────────────────────── */
+  /* ══════════ storage / constants ══════════ */
   const KEY = "bento-home-v1";
   const store = (() => {
     try {
@@ -21,6 +21,7 @@
 
   const uid = () => Math.random().toString(36).slice(2, 9);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const $ = (id) => document.getElementById(id);
 
   const ENGINES = [
     { id: "bing", label: "必应", url: "https://www.bing.com/search?q=", aliases: ["b", "bing", "bi"] },
@@ -44,65 +45,92 @@
   };
   const ACCENT_IDS = Object.keys(ACCENTS);
 
+  const ICONS = {
+    home: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.5Z" stroke-linejoin="round"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+    check: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.2 2.4 2.4 4.8-5" stroke-linecap="round" stroke-linejoin="round"/>',
+    note: '<path d="M6 3.5h9l3.5 3.5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M14.5 3.5V7H18M8 11h8M8 15h6" stroke-linecap="round"/>',
+    timer: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l2.6 1.6M9.5 3h5M12 3v2.5M18.5 6.5l1.5-1.5" stroke-linecap="round"/>',
+    toolbox: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6v1.9M3.5 12.5h17M10 12.5v2h4v-2" stroke-linecap="round" stroke-linejoin="round"/>',
+    fx: '<circle cx="12" cy="12" r="8"/><path d="M8.8 8.8h6.4M15.2 8.8 8.8 15.2M8.8 15.2h6.4" stroke-linecap="round"/>',
+    chev: '<path d="m8 10 4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/>',
+    chat: '<path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H11l-4 3.5V15H7.5A2.5 2.5 0 0 1 5 12.5v-6Z" stroke-linejoin="round"/><path d="M8.5 8.5h7M8.5 11h4.5" stroke-linecap="round"/>',
+    platform: '<path d="M4 7.5 12 4l8 3.5-8 3.5-8-3.5Z" stroke-linejoin="round"/><path d="m4 12 8 3.5 8-3.5M4 16.5 12 20l8-3.5" stroke-linejoin="round"/>',
+    api: '<path d="M9 5c-1.8 0-2.5 1-2.5 2.5v2.2c0 1-.6 1.6-1.5 1.8.9.2 1.5.8 1.5 1.8v2.2C6.5 17 7.2 18 9 18M15 5c1.8 0 2.5 1 2.5 2.5v2.2c0 1 .6 1.6 1.5 1.8-.9.2-1.5.8-1.5 1.8v2.2c0 1.3-.7 2.3-2.5 2.3" stroke-linecap="round"/>',
+    code: '<path d="m9 8-4 4 4 4M15 8l4 4-4 4M13.5 5l-3 14" stroke-linecap="round" stroke-linejoin="round"/>',
+    chart: '<path d="M4 19V5M4 19h16M8 15v-3M12 15V8M16 15v-5" stroke-linecap="round"/>',
+    wallet: '<rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17M15 14h2.5" stroke-linecap="round"/>',
+    shop: '<path d="M4.5 8.5 6 4h12l1.5 4.5M4.5 8.5h15v10a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-10Z" stroke-linejoin="round"/><path d="M9 12.5a3 3 0 0 0 6 0" stroke-linecap="round"/>',
+    plane: '<path d="M20 5.5c-5 1.5-8.5 4.5-11 8.5l-4 1 2.5 2.5 2 2.5 1-4c4-2.5 7-6 9.5-10.5Z" stroke-linejoin="round"/>',
+    layout: '<rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16M9.5 9.5v10" stroke-linecap="round"/>',
+    server: '<rect x="4" y="4.5" width="16" height="6" rx="2"/><rect x="4" y="13.5" width="16" height="6" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01M11 7.5h6M11 16.5h6" stroke-linecap="round"/>',
+    cloud: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6.5 6.5 0 0 0 6 9.5 4.8 4.8 0 0 0 7 18.5Z" stroke-linejoin="round"/>',
+    book: '<path d="M4.5 5.5A2 2 0 0 1 6.5 3.5H19v14H6.5a2 2 0 0 0-2 2v-14Z" stroke-linejoin="round"/><path d="M4.5 17.5a2 2 0 0 1 2-2H19v4H6.5a2 2 0 0 1-2-2Z" stroke-linejoin="round"/>',
+    play: '<circle cx="12" cy="12" r="8"/><path d="m10 8.8 5 3.2-5 3.2V8.8Z" stroke-linejoin="round"/>',
+    palette: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.5 0 2.2-1 2.2-2 0-1.2-.9-1.7-.9-2.7 0-.9.7-1.6 1.8-1.6h1.4a3.5 3.5 0 0 0 3.5-3.5c0-3.8-3.4-7.2-8-7.2Z" stroke-linejoin="round"/><circle cx="8" cy="10" r="1"/><circle cx="11.5" cy="7.5" r="1"/><circle cx="15.5" cy="9" r="1"/><circle cx="8.5" cy="14" r="1"/>',
+    star: '<path d="m12 4 2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.6L7.2 19l1-5.5-4-3.8 5.4-.7L12 4Z" stroke-linejoin="round"/>',
+    pin: '<path d="M9 4h6l-1 6 4 4H6l4-4-1-6ZM12 14v6" stroke-linecap="round" stroke-linejoin="round"/>',
+    edit: '<path d="m4 16-.8 4.8L8 20 19 9a2.1 2.1 0 0 0-3-3L4 16Z" stroke-linejoin="round"/><path d="m14.5 6.5 3 3" stroke-linecap="round"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke-linecap="round" stroke-linejoin="round"/>',
+    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7" stroke-linecap="round"/><path d="M20 4v7h-7" stroke-linecap="round" stroke-linejoin="round"/>',
+    plus: '<path d="M12 5v14M5 12h14" stroke-linecap="round"/>',
+  };
+  function icon(name, cls) {
+    const inner = ICONS[name] || ICONS.grid;
+    return `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+  }
+  const PIN_SVG = icon("pin");
+
+  function catIconKey(name) {
+    if (/对话/.test(name)) return "chat";
+    if (/官方平台|平台/.test(name)) return "platform";
+    if (/API/i.test(name)) return "api";
+    if (/编程/.test(name)) return "code";
+    if (/评测|资讯/.test(name)) return "chart";
+    if (/充值|会员/.test(name)) return "wallet";
+    if (/小店|账号/.test(name)) return "shop";
+    if (/机场|代理/.test(name)) return "plane";
+    if (/前端/.test(name)) return "layout";
+    if (/后端/.test(name)) return "server";
+    if (/网络|云/.test(name)) return "cloud";
+    if (/学习/.test(name)) return "book";
+    if (/影音/.test(name)) return "play";
+    if (/设计/.test(name)) return "palette";
+    if (/常用/.test(name)) return "star";
+    return "grid";
+  }
+
   const SEED = {
-    version: 2,
-    theme: null,
-    accent: "indigo",
-    density: "comfortable",
-    wallpaper: "aurora",
-    wallpaperUrl: "",
-    engine: "bing",
-    name: "liam",
-    city: "北京",
-    note: "",
+    version: 2, theme: null, accent: "indigo", density: "comfortable", wallpaper: "aurora", wallpaperUrl: "", wallpaperLocal: false,
+    engine: "bing", name: "liam", city: "北京", note: "",
+    sidebarCollapsed: [],
     categories: [
-      {
-        id: "ai", name: "AI 工具", items: [
-          { id: uid(), title: "ChatGPT", url: "https://chatgpt.com" },
-          { id: uid(), title: "Claude", url: "https://claude.ai" },
-          { id: uid(), title: "Gemini", url: "https://gemini.google.com" },
-          { id: uid(), title: "DeepSeek", url: "https://chat.deepseek.com" },
-          { id: uid(), title: "Kimi", url: "https://kimi.moonshot.cn" },
-          { id: uid(), title: "豆包", url: "https://www.doubao.com" },
-        ],
-      },
-      {
-        id: "dev", name: "开发", items: [
-          { id: uid(), title: "GitHub", url: "https://github.com" },
-          { id: uid(), title: "Stack Overflow", url: "https://stackoverflow.com" },
-          { id: uid(), title: "MDN", url: "https://developer.mozilla.org" },
-          { id: uid(), title: "npm", url: "https://www.npmjs.com" },
-          { id: uid(), title: "Command Code", url: "https://commandcode.ai" },
-        ],
-      },
-      {
-        id: "design", name: "设计", items: [
-          { id: uid(), title: "Figma", url: "https://www.figma.com" },
-          { id: uid(), title: "Dribbble", url: "https://dribbble.com" },
-          { id: uid(), title: "Behance", url: "https://www.behance.net" },
-          { id: uid(), title: "站酷", url: "https://www.zcool.com.cn" },
-        ],
-      },
-      {
-        id: "learn", name: "学习", items: [
-          { id: uid(), title: "掘金", url: "https://juejin.cn" },
-          { id: uid(), title: "知乎", url: "https://www.zhihu.com" },
-          { id: uid(), title: "阮一峰的网络日志", url: "https://www.ruanyifeng.com/blog/" },
-          { id: uid(), title: "LeetCode", url: "https://leetcode.cn" },
-        ],
-      },
-      {
-        id: "life", name: "生活", items: [
-          { id: uid(), title: "Bilibili", url: "https://www.bilibili.com" },
-          { id: uid(), title: "小红书", url: "https://www.xiaohongshu.com" },
-          { id: uid(), title: "淘宝", url: "https://www.taobao.com" },
-          { id: uid(), title: "豆瓣", url: "https://www.douban.com" },
-        ],
-      },
+      { id: "ai", name: "AI 工具", items: [
+        { id: uid(), title: "ChatGPT", url: "https://chatgpt.com" },
+        { id: uid(), title: "Claude", url: "https://claude.ai" },
+        { id: uid(), title: "Gemini", url: "https://gemini.google.com" },
+        { id: uid(), title: "DeepSeek", url: "https://chat.deepseek.com" },
+      ] },
+      { id: "dev", name: "开发", items: [
+        { id: uid(), title: "GitHub", url: "https://github.com" },
+        { id: uid(), title: "MDN", url: "https://developer.mozilla.org" },
+        { id: uid(), title: "npm", url: "https://www.npmjs.com" },
+      ] },
+      { id: "learn", name: "学习", items: [
+        { id: uid(), title: "掘金", url: "https://juejin.cn" },
+        { id: uid(), title: "知乎", url: "https://www.zhihu.com" },
+      ] },
     ],
-    todos: [{ id: uid(), text: "把常用网站整理进来", done: false }],
+    todos: [{ id: uid(), text: "把常用网站整理进来", done: false, priority: 0 }],
     hits: {},
   };
+
+  const CAT_GROUP_DEFS = [
+    { key: "ai", label: "AI", match: (n) => /AI|API/i.test(n) },
+    { key: "dev", label: "开发", match: (n) => /前端|后端/.test(n) },
+    { key: "net", label: "网络", match: (n) => /机场|代理|网络/.test(n) },
+    { key: "life", label: "生活", match: () => true },
+  ];
 
   function normalizeState(raw) {
     const s = raw && typeof raw === "object" ? raw : {};
@@ -113,33 +141,30 @@
       density: s.density === "compact" ? "compact" : "comfortable",
       wallpaper: ["aurora", "daily", "custom", "none"].includes(s.wallpaper) ? s.wallpaper : "aurora",
       wallpaperUrl: typeof s.wallpaperUrl === "string" ? s.wallpaperUrl : "",
+      wallpaperLocal: !!s.wallpaperLocal,
       engine: ENGINES.some((e) => e.id === s.engine) ? s.engine : "bing",
       name: typeof s.name === "string" && s.name.trim() ? s.name.trim().slice(0, 16) : "liam",
       city: typeof s.city === "string" && s.city.trim() ? s.city.trim() : "北京",
       note: typeof s.note === "string" ? s.note : "",
+      sidebarCollapsed: Array.isArray(s.sidebarCollapsed) ? s.sidebarCollapsed.filter((x) => typeof x === "string") : [],
       categories: Array.isArray(s.categories)
         ? s.categories
             .filter((c) => c && typeof c.name === "string")
             .map((c) => ({
               id: typeof c.id === "string" ? c.id : uid(),
               name: String(c.name).slice(0, 20),
-              size: [3, 4, 6].includes(c.size) ? c.size : null,
               items: Array.isArray(c.items)
-                ? c.items
-                    .filter((i) => i && typeof i.url === "string")
-                    .map((i) => ({
-                      id: typeof i.id === "string" ? i.id : uid(),
-                      title: String(i.title || hostOf(i.url)),
-                      url: String(i.url),
-                      pinned: !!i.pinned,
-                    }))
+                ? c.items.filter((i) => i && typeof i.url === "string").map((i) => ({
+                    id: typeof i.id === "string" ? i.id : uid(),
+                    title: String(i.title || hostOf(i.url)),
+                    url: String(i.url),
+                    pinned: !!i.pinned,
+                  }))
                 : [],
             }))
         : SEED.categories,
       todos: Array.isArray(s.todos)
-        ? s.todos
-            .filter((t) => t && typeof t.text === "string")
-            .map((t) => ({ id: t.id || uid(), text: t.text, done: !!t.done, priority: Math.min(2, Math.max(0, Number(t.priority) || 0)) }))
+        ? s.todos.filter((t) => t && typeof t.text === "string").map((t) => ({ id: t.id || uid(), text: t.text, done: !!t.done, priority: Math.min(2, Math.max(0, Number(t.priority) || 0)) }))
         : SEED.todos,
       hits: s.hits && typeof s.hits === "object" ? s.hits : {},
       sync: {
@@ -167,7 +192,7 @@
     }, 120);
   }
 
-  /* ── helpers ─────────────────────────────────────────── */
+  /* ══════════ helpers ══════════ */
   function hostOf(url) {
     try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
   }
@@ -191,7 +216,7 @@
     return h;
   }
   function toast(msg) {
-    const el = document.getElementById("toast");
+    const el = $("toast");
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toast._t);
@@ -205,9 +230,7 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  function normKey(url) {
-    return String(url || "").replace(/\/+$/, "").toLowerCase();
-  }
+  function normKey(url) { return String(url || "").replace(/\/+$/, "").toLowerCase(); }
   function fuzzyIndexes(hay, needle) {
     let i = 0;
     const idxs = [];
@@ -215,6 +238,11 @@
       if (hay[j] === needle[i]) { idxs.push(j); i++; }
     }
     return i === needle.length ? idxs : null;
+  }
+  function matchSite(text, q) {
+    if (!q) return true;
+    if (text.includes(q)) return true;
+    return q.length >= 2 && !!fuzzyIndexes(text, q);
   }
   function highlightText(text, q) {
     if (!q) return esc(text);
@@ -225,18 +253,12 @@
     if (!idxs) return esc(text);
     let out = "";
     let last = 0;
-    for (const i of idxs) {
-      out += esc(text.slice(last, i)) + "<mark>" + esc(text[i]) + "</mark>";
-      last = i + 1;
-    }
+    for (const i of idxs) { out += esc(text.slice(last, i)) + "<mark>" + esc(text[i]) + "</mark>"; last = i + 1; }
     return out + esc(text.slice(last));
   }
   async function copyText(text) {
     try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
     } catch { /* fall through */ }
     const ta = document.createElement("textarea");
     ta.value = text;
@@ -252,11 +274,7 @@
   async function fetchTimeout(url, opts = {}, ms = 12000) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), ms);
-    try {
-      return await fetch(url, { ...opts, signal: ctrl.signal });
-    } finally {
-      clearTimeout(timer);
-    }
+    try { return await fetch(url, { ...opts, signal: ctrl.signal }); } finally { clearTimeout(timer); }
   }
   function b64Encode(text) {
     const bytes = new TextEncoder().encode(text);
@@ -265,20 +283,72 @@
     return btoa(bin);
   }
   function b64Decode(b64) {
-    const bin = atob(b64.trim());
+    const bin = atob(String(b64 || "").trim());
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
     return new TextDecoder().decode(bytes);
   }
+  function fmtDateTime(ms) {
+    const d = new Date(ms);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  }
+  /* IndexedDB (for local wallpaper) */
+  function idbOpen() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open("bento-db", 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("kv")) req.result.createObjectStore("kv"); };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  async function idbGet(key) {
+    try {
+      const db = await idbOpen();
+      return await new Promise((res) => {
+        const r = db.transaction("kv", "readonly").objectStore("kv").get(key);
+        r.onsuccess = () => res(r.result ?? null);
+        r.onerror = () => res(null);
+      });
+    } catch { return null; }
+  }
+  async function idbSet(key, val) {
+    try {
+      const db = await idbOpen();
+      return await new Promise((res) => {
+        const tx = db.transaction("kv", "readwrite");
+        tx.objectStore("kv").put(val, key);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => res(false);
+      });
+    } catch { return false; }
+  }
 
-  /* ── theme ───────────────────────────────────────────── */
-  const themeBtn = document.getElementById("themeBtn");
-  const themeIcon = document.getElementById("themeIcon");
+  /* ══════════ view / runtime state ══════════ */
+  let view = { type: "home" };
+  let editing = false;
+  let sideQuery = "";
+  let weatherData = null;
+  let weatherError = false;
+  let fxRates = null;
+  let fxError = false;
+  let localWallpaper = null;
+  let wpToken = 0;
+
+  const viewEl = $("view");
+  const viewScroll = $("viewScroll");
+  const sideNav = $("sideNav");
+  const searchInput = $("search");
+  const sideFilter = $("sideFilter");
+
+  /* ══════════ theme / appearance ══════════ */
+  const themeIcon = $("themeIcon");
   const SUN = '<circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke-linecap="round"/>';
   const MOON = '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linejoin="round"/>';
   const previewTheme = (() => {
     const v = new URLSearchParams(location.search).get("theme");
     return v === "light" || v === "dark" ? v : null;
   })();
+
   function resolveTheme() {
     const saved = state.theme || previewTheme;
     return saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
@@ -295,25 +365,30 @@
   }
   function wallpaperUrl() {
     const wp = state.wallpaper || "aurora";
-    if (wp === "daily") {
-      const seed = new Date().toISOString().slice(0, 10);
-      return `https://picsum.photos/seed/bento-${seed}/1920/1080`;
+    if (wp === "daily") return `https://picsum.photos/seed/bento-${new Date().toISOString().slice(0, 10)}/1920/1200`;
+    if (wp === "custom") {
+      if (state.wallpaperLocal) return localWallpaper || "";
+      return state.wallpaperUrl || "";
     }
-    if (wp === "custom" && state.wallpaperUrl) return state.wallpaperUrl;
     return "";
   }
-  let wpToken = 0;
   function applyWallpaper() {
     const wp = state.wallpaper || "aurora";
     const url = wallpaperUrl();
-    const el = document.getElementById("wallpaper");
-    const orbs = document.getElementById("orbs");
+    const el = $("wallpaper");
+    const orbs = $("orbs");
     const token = ++wpToken;
     orbs.style.display = wp === "none" ? "none" : "";
     if (!url) {
       el.classList.remove("on");
       el.style.backgroundImage = "";
       document.body.classList.remove("has-wallpaper");
+      if (wp === "custom" && state.wallpaperLocal) {
+        idbGet("wallpaper").then((data) => {
+          if (token !== wpToken) return;
+          if (data) { localWallpaper = data; applyWallpaper(); }
+        });
+      }
       return;
     }
     el.style.backgroundImage = `url("${url.replace(/"/g, "%22")}")`;
@@ -333,25 +408,40 @@
     const theme = resolveTheme();
     document.documentElement.dataset.theme = theme;
     themeIcon.innerHTML = theme === "dark" ? MOON : SUN;
-    themeBtn.title = theme === "dark" ? "切换到浅色" : "切换到深色";
+    $("themeBtn").title = theme === "dark" ? "切换到浅色" : "切换到深色";
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "dark" ? "#07080b" : "#f1f0eb");
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#05060a" : "#e6eaf1");
     applyAccent();
-    const row = document.getElementById("accentRow");
+    const row = $("accentRow");
     if (row) renderAccentRow(row);
   }
-  function toggleTheme() {
-    const current = document.documentElement.dataset.theme;
-    state.theme = current === "dark" ? "light" : "dark";
-    applyTheme();
-    save();
+  function toggleTheme(e) {
+    const apply = () => {
+      const current = document.documentElement.dataset.theme;
+      state.theme = current === "dark" ? "light" : "dark";
+      applyTheme();
+      save();
+    };
+    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const btn = $("themeBtn");
+      const rect = btn.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const vt = document.startViewTransition(apply);
+      vt.ready.then(() => {
+        document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 420, easing: "cubic-bezier(.22,1,.36,1)", pseudoElement: "::view-transition-new(root)" });
+      });
+    } else {
+      apply();
+    }
   }
   function toggleDensity() {
     state.density = state.density === "compact" ? "comfortable" : "compact";
     applyDensity();
     renderDensitySeg();
     save();
-    toast(state.density === "compact" ? "已切换为紧凑模式" : "已切换为舒适模式");
+    toast(state.density === "compact" ? "紧凑模式" : "舒适模式");
   }
   function cycleWallpaper() {
     const order = ["aurora", "daily", "custom", "none"];
@@ -362,27 +452,127 @@
     save();
     toast("背景已切换");
   }
-  themeBtn.addEventListener("click", toggleTheme);
+  $("themeBtn").addEventListener("click", toggleTheme);
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (!state.theme) applyTheme(); });
 
-  /* ── clock ───────────────────────────────────────────── */
+  async function processWallpaperFile(file) {
+    if (!file || !/^image\//.test(file.type)) { toast("请选择图片文件"); return; }
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error("img"));
+        im.src = url;
+      });
+      const max = 1920;
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      const scale = Math.min(1, max / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+      localWallpaper = dataUrl;
+      const ok = await idbSet("wallpaper", dataUrl);
+      state.wallpaper = "custom";
+      state.wallpaperLocal = true;
+      state.wallpaperUrl = "";
+      applyWallpaper();
+      renderWallpaperSeg();
+      save();
+      toast(ok ? "壁纸已保存到本地" : "壁纸已应用（未能持久化）");
+    } catch {
+      toast("图片读取失败");
+    }
+  }
+
+  /* ══════════ window controls ══════════ */
+  const appWindow = $("appWindow");
+  let winOffset = { x: 0, y: 0 };
+  function applyWinOffset() {
+    if (document.body.classList.contains("win-full") || innerWidth <= 900) appWindow.style.transform = "";
+    else appWindow.style.transform = `translate(${winOffset.x}px, ${winOffset.y}px)`;
+  }
+  function showPill(which) {
+    $("restorePill").classList.toggle("hidden", which !== "restore");
+    $("minPill").classList.toggle("hidden", which !== "min");
+  }
+  $("tlClose").addEventListener("click", () => { document.body.classList.add("win-hidden"); showPill("restore"); });
+  $("tlMin").addEventListener("click", () => { document.body.classList.add("win-min"); showPill("min"); });
+  $("tlMax").addEventListener("click", () => {
+    document.body.classList.toggle("win-full");
+    $("tlMax").title = document.body.classList.contains("win-full") ? "还原窗口" : "铺满窗口";
+    applyWinOffset();
+  });
+  $("restorePill").addEventListener("click", () => { document.body.classList.remove("win-hidden"); showPill(null); });
+  $("minPill").addEventListener("click", () => { document.body.classList.remove("win-min"); showPill(null); });
+
+  (() => {
+    const bar = $("titlebar");
+    let dragging = false;
+    let start = null;
+    bar.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button") || document.body.classList.contains("win-full") || innerWidth <= 900) return;
+      dragging = true;
+      start = { x: e.clientX, y: e.clientY, ox: winOffset.x, oy: winOffset.y };
+      appWindow.classList.add("dragging");
+      bar.setPointerCapture(e.pointerId);
+    });
+    bar.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const nx = start.ox + (e.clientX - start.x);
+      const ny = start.oy + (e.clientY - start.y);
+      const maxX = Math.max(0, (innerWidth - appWindow.offsetWidth) / 2 + 120);
+      const maxY = Math.max(0, (innerHeight - appWindow.offsetHeight) / 2 + 120);
+      winOffset = { x: Math.max(-maxX, Math.min(maxX, nx)), y: Math.max(-maxY, Math.min(maxY, ny)) };
+      appWindow.style.transform = `translate(${winOffset.x}px, ${winOffset.y}px)`;
+    });
+    const endDrag = () => { if (!dragging) return; dragging = false; appWindow.classList.remove("dragging"); };
+    bar.addEventListener("pointerup", endDrag);
+    bar.addEventListener("pointercancel", endDrag);
+    bar.addEventListener("dblclick", (e) => {
+      if (e.target.closest("button")) return;
+      $("tlMax").click();
+    });
+  })();
+
+  /* mobile sidebar */
+  $("sidebarToggle").addEventListener("click", () => document.body.classList.toggle("side-open"));
+  $("sidebarBackdrop").addEventListener("click", () => document.body.classList.remove("side-open"));
+
+  /* ══════════ clock ══════════ */
   const WEEK = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
   function tick() {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, "0");
     const mm = String(now.getMinutes()).padStart(2, "0");
-    document.getElementById("clock").innerHTML = `${hh}:${mm}<small>:${String(now.getSeconds()).padStart(2, "0")}</small>`;
-    document.getElementById("date").textContent = `${now.getMonth() + 1} 月 ${now.getDate()} 日 · ${WEEK[now.getDay()]}`;
+    const clock = $("clock");
+    if (clock) clock.innerHTML = `${hh}:${mm}<small>:${String(now.getSeconds()).padStart(2, "0")}</small>`;
+    const date = $("date");
+    if (date) date.textContent = `${now.getMonth() + 1} 月 ${now.getDate()} 日 · ${WEEK[now.getDay()]}`;
     const h = now.getHours();
     const greet = h < 5 ? "夜深了" : h < 9 ? "早上好" : h < 12 ? "上午好" : h < 14 ? "中午好" : h < 18 ? "下午好" : "晚上好";
-    document.getElementById("greeting").innerHTML = `${greet}，<b>${esc(state.name)}</b>`;
+    const greeting = $("greeting");
+    if (greeting) greeting.innerHTML = `${greet}，<b>${esc(state.name)}</b>`;
+    const sideName = $("sideName");
+    if (sideName) sideName.textContent = state.name;
+    const sideAvatar = $("sideAvatar");
+    if (sideAvatar) sideAvatar.textContent = (state.name.trim()[0] || "L").toUpperCase();
   }
   tick();
   setInterval(tick, 1000);
 
-  /* ── categories ──────────────────────────────────────── */
-  const catMount = document.getElementById("catMount");
-
+  /* ══════════ data helpers ══════════ */
+  function allSites() {
+    const out = [];
+    for (const cat of state.categories) for (const site of cat.items) out.push({ cat, catId: cat.id, site });
+    return out;
+  }
   function faviconHTML(url, title) {
     const host = hostOf(url);
     const letter = esc((host || title || "?").trim()[0].toUpperCase());
@@ -392,125 +582,335 @@
        onload="this.nextElementSibling.style.display='none'">
       <span class="fav" style="background:linear-gradient(145deg,hsl(${hue} 62% 55%),hsl(${(hue + 40) % 360} 62% 48%))">${letter}</span>`;
   }
-
   window.favFail = function (img) {
-    const host = img.dataset.host;
-    const step = Number(img.dataset.step || 0);
-    if (step === 0) {
-      img.dataset.step = "1";
-      img.src = `https://icons.duckduckgo.com/ip3/${host}.ico`;
-    } else if (step === 1) {
-      img.dataset.step = "2";
-      img.src = `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
-    } else {
-      img.style.display = "none";
-      img.nextElementSibling.style.display = "grid";
-    }
+    img.style.display = "none";
+    const fb = img.nextElementSibling;
+    if (fb) fb.style.display = "grid";
   };
 
-  const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4h6l-1 6 4 4H6l4-4-1-6ZM12 14v6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function recordHit(url) {
+    const h = state.hits[url] || { count: 0, last: 0 };
+    h.count += 1;
+    h.last = Date.now();
+    state.hits[url] = h;
+    save();
+    if ($("recentList")) renderRecent();
+  }
 
-  function siteHTML(catId, site) {
+  /* ══════════ sidebar ══════════ */
+  const VIEW_LABELS = { home: "首页", all: "全部网站", todos: "待办", notes: "便签", pomodoro: "专注", toolbox: "工具箱", fx: "汇率" };
+
+  function sideMatches() {
+    const q = sideQuery.trim().toLowerCase();
+    if (!q) return [];
+    return allSites()
+      .filter((x) => matchSite((x.site.title + " " + hostOf(x.site.url)).toLowerCase(), q))
+      .slice(0, 8);
+  }
+  function navItemHTML({ viewType, label, iconName, count, active, catId, hue }) {
+    const style = hue !== undefined ? ` style="--hue:${hue}"` : "";
+    return `<button class="nav-item${active ? " active" : ""}" data-view="${viewType}"${catId ? ` data-cat="${catId}"` : ""}>
+      <span class="nav-ico${catId ? " cat-ico" : ""}"${style}>${icon(iconName)}</span>
+      <span class="nav-label">${esc(label)}</span>
+      ${count !== undefined && count !== null ? `<span class="nav-count">${count}</span>` : ""}
+    </button>`;
+  }
+  function renderSidebar() {
+    const q = sideQuery.trim().toLowerCase();
+    const total = state.categories.reduce((n, c) => n + c.items.length, 0);
+    const openTodos = state.todos.filter((t) => !t.done).length;
+    const isActive = (type, catId) => view.type === type && (type !== "category" || view.catId === catId);
+    let html = `<div class="nav-top">`;
+    html += navItemHTML({ viewType: "home", label: "首页", iconName: "home", active: isActive("home") });
+    html += navItemHTML({ viewType: "all", label: "全部网站", iconName: "grid", count: total, active: isActive("all") });
+    html += `</div>`;
+    if (q) {
+      const matches = sideMatches();
+      html += `<div class="nav-results"><div class="nav-results-head">网站</div>` +
+        (matches.length
+          ? matches.map(({ cat, site }) => `<a class="nav-result" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}">
+              <span class="nav-result-icon">${faviconHTML(site.url, site.title)}</span>
+              <span class="nav-result-name">${highlightText(site.title, q)}</span>
+              <span class="nav-result-cat">${esc(cat.name)}</span>
+            </a>`).join("")
+          : `<div class="nav-empty">没有匹配的网站</div>`) +
+        `</div>`;
+    }
+    const collapsed = new Set(state.sidebarCollapsed || []);
+    const group = (key, label, items) => {
+      if (!items.length) return "";
+      return `<div class="nav-group${collapsed.has(key) ? " collapsed" : ""}" data-group="${key}">
+        <button class="nav-group-head" data-act="toggle-group" data-group="${key}"><span class="chev">${icon("chev")}</span><span>${esc(label)}</span><span class="group-count">${items.length}</span></button>
+        <div class="nav-group-items">${items.join("")}</div>
+      </div>`;
+    };
+
+    const toolDefs = [
+      { view: "todos", label: "待办", iconName: "check", count: openTodos },
+      { view: "notes", label: "便签", iconName: "note" },
+      { view: "pomodoro", label: "专注", iconName: "timer" },
+      { view: "toolbox", label: "工具箱", iconName: "toolbox" },
+      { view: "fx", label: "汇率", iconName: "fx" },
+    ];
+    const tools = toolDefs
+      .filter((t) => !q || t.label.toLowerCase().includes(q))
+      .map((t) => navItemHTML({ viewType: t.view, label: t.label, iconName: t.iconName, count: t.count, active: isActive(t.view) }));
+    html += group("tools", "工具", tools);
+
+    for (const def of CAT_GROUP_DEFS) {
+      const cats = state.categories.filter((c) => def.match(c.name) && (!q || c.name.toLowerCase().includes(q)));
+      const remaining = state.categories.filter((c) => !CAT_GROUP_DEFS.slice(0, CAT_GROUP_DEFS.indexOf(def)).some((d) => d.match(c.name)) && (!q || c.name.toLowerCase().includes(q)));
+      const mine = def.key === "life" ? remaining : cats;
+      const items = mine.map((c) => navItemHTML({
+        viewType: "category",
+        label: c.name,
+        iconName: catIconKey(c.name),
+        count: c.items.length,
+        active: isActive("category", c.id),
+        catId: c.id,
+        hue: catHue(c.name),
+      }));
+      html += group(def.key, def.label, items);
+    }
+    sideNav.innerHTML = html;
+  }
+
+  /* ══════════ view router ══════════ */
+  function viewTitleText() {
+    if (view.type === "category") {
+      const c = state.categories.find((x) => x.id === view.catId);
+      return c ? c.name : "分类";
+    }
+    return VIEW_LABELS[view.type] || "Bento";
+  }
+  function go(next) {
+    if (!next || !next.type) return;
+    if (next.type === "category" && !state.categories.some((c) => c.id === next.catId)) return;
+    view = next;
+    searchInput.value = "";
+    sideQuery = "";
+    if (sideFilter) sideFilter.value = "";
+    document.body.classList.remove("side-open");
+    renderSidebar();
+    renderView();
+    viewScroll.scrollTop = 0;
+    hideCtx();
+  }
+  function rerender() {
+    renderSidebar();
+    renderView();
+  }
+
+  function frequentSites() {
+    const all = allSites().map((x) => ({ ...x, hit: state.hits[x.site.url] || { count: 0, last: 0 } }));
+    const chosen = [];
+    const used = new Set();
+    const push = (x) => {
+      if (chosen.length >= 8) return;
+      const k = normKey(x.site.url);
+      if (used.has(k)) return;
+      used.add(k);
+      chosen.push(x);
+    };
+    all.filter((x) => x.site.pinned).sort((a, b) => (b.hit.count - a.hit.count) || (b.hit.last - a.hit.last)).forEach(push);
+    all.filter((x) => !x.site.pinned && x.hit.count > 0).sort((a, b) => (b.hit.count - a.hit.count) || (b.hit.last - a.hit.last)).forEach(push);
+    for (let depth = 0; chosen.length < 8; depth++) {
+      let any = false;
+      for (const c of state.categories) {
+        if (!c.items[depth]) continue;
+        any = true;
+        const site = c.items[depth];
+        const k = normKey(site.url);
+        if (used.has(k)) continue;
+        used.add(k);
+        chosen.push({ cat: c, catId: c.id, site, hit: state.hits[site.url] || { count: 0, last: 0 } });
+        if (chosen.length >= 8) break;
+      }
+      if (!any) break;
+    }
+    return chosen;
+  }
+
+  function tileHTML(cat, site, i) {
     const host = hostOf(site.url);
-    return `<div class="site${site.pinned ? " pinned" : ""}" data-id="${site.id}" data-cat="${catId}" data-url="${esc(site.url)}"
-        data-title="${esc(site.title)}"
-        data-search="${esc((site.title + " " + host).toLowerCase())}" draggable="false">
-      <a class="site-main" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-url="${esc(site.url)}" title="${esc(site.title)} · ${esc(site.url)}">
-        ${faviconHTML(site.url, site.title)}
-        <span class="pin-mark" title="已置顶">${PIN_SVG}</span>
-        <span class="name">${esc(site.title)}</span>
-        <span class="host">${esc(host)}</span>
+    return `<div class="tile spot${site.pinned ? " pinned" : ""}" data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" data-title="${esc(site.title)}"
+        data-search="${esc((site.title + " " + host).toLowerCase())}" draggable="${editing}" style="--i:${i}">
+      <a class="tile-main" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" title="${esc(site.title)} · ${esc(site.url)}">
+        <span class="tile-icon">${faviconHTML(site.url, site.title)}</span>
+        <span class="tile-name">${esc(site.title)}</span>
+        <span class="tile-host">${esc(host)}</span>
       </a>
-      <button class="row-btn" data-act="edit-site" title="编辑">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 16-.8 4.8L8 20 19 9a2.1 2.1 0 0 0-3-3L4 16Z" stroke-linejoin="round"/></svg>
-      </button>
-      <button class="row-btn del" data-act="del-site" title="删除">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
+      ${site.pinned ? `<span class="tile-pin" title="已置顶">${PIN_SVG}</span>` : ""}
+      <span class="tile-actions">
+        <button class="mini-act" data-act="edit-site" title="编辑">${icon("edit")}</button>
+        <button class="mini-act del" data-act="del-site" title="删除">${icon("trash")}</button>
+      </span>
     </div>`;
   }
 
-  function categoryHTML(cat) {
+  function homeHTML() {
+    const freq = frequentSites();
+    const hasRec = state.categories.some((c) => c.items.some((i) => i.pinned || (state.hits[i.url] && state.hits[i.url].count > 0)));
+    const freqHtml = freq.map(({ cat, site }) => `<a class="freq-tile spot" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" data-title="${esc(site.title)}" title="${esc(site.title)} · ${esc(site.url)}">
+      <span class="freq-ico">${faviconHTML(site.url, site.title)}</span>
+      <span class="freq-name">${esc(site.title)}</span>
+      ${site.pinned ? `<span class="freq-pin">${PIN_SVG}</span>` : ""}
+    </a>`).join("");
+    return `<section class="freq-section anim" style="--i:0">
+        <div class="section-head"><h2>常用</h2><span class="section-sub">${hasRec ? "置顶优先 · 按打开次数" : "还没有记录，先试试这些"}</span><button class="btn ghost sm" data-go="all">全部网站</button></div>
+        <div class="freq-row">${freqHtml || '<div class="empty-note">还没有收藏网站</div>'}</div>
+      </section>
+      <div class="home-grid">
+        <section class="card spot hero span-4 anim" style="--i:1">
+          <div>
+            <div class="hello" id="greeting"></div>
+            <div class="clock" id="clock"></div>
+            <div class="date" id="date"></div>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><b id="statSites">0</b>收藏网站</div>
+            <div class="stat"><b id="statCats">0</b>分类</div>
+            <div class="stat"><b id="statTodos">0</b>待办</div>
+          </div>
+        </section>
+        <section class="card spot weather span-4 anim" style="--i:2">
+          <div class="card-head">
+            <div class="card-title">天气 <span id="weatherCity">${esc(state.city)}</span></div>
+            <button class="spacer mini-btn" data-act="weather-refresh" title="刷新天气">${icon("refresh")}</button>
+          </div>
+          <div id="weatherBody"><div class="weather-skeleton"></div></div>
+        </section>
+        <section class="card spot todo span-4 anim" style="--i:3">
+          <div class="card-head"><div class="card-title">待办 <span id="todoCount">0</span></div><button class="mini-link" data-go="todos">全部</button></div>
+          <div class="todo-list" id="todoList"></div>
+          <form class="todo-add" id="todoForm">${icon("plus")}<input id="todoInput" type="text" placeholder="添加一件要做的事，回车确认" autocomplete="off" /></form>
+        </section>
+        <section class="card spot notes span-6 anim" style="--i:4">
+          <div class="card-head"><div class="card-title">便签</div><span class="spacer saved-hint" id="savedHint">已保存</span><button class="mini-link" data-go="notes">展开</button></div>
+          <textarea id="note" placeholder="随手记点什么……内容会自动保存在本地"></textarea>
+        </section>
+        <section class="card spot recent span-6 anim" style="--i:5">
+          <div class="card-head"><div class="card-title">最近打开 <span>按次数</span></div></div>
+          <div id="recentList"></div>
+        </section>
+      </div>`;
+  }
+
+  function categoryViewHTML(catId) {
+    const cat = state.categories.find((c) => c.id === catId);
+    if (!cat) return `<div class="empty-note">分类不存在</div>`;
     const hue = catHue(cat.name);
-    const size = cat.size || (cat.items.length >= 5 ? 4 : 3);
-    const span = `span-${size}`;
-    return `<section class="card cat ${span}" data-cat="${cat.id}">
-      <div class="card-head">
-        <span class="cat-dot" style="background:hsl(${hue} 65% 58%);color:hsl(${hue} 65% 58%)"></span>
-        <div class="card-title">${esc(cat.name)} <span>${cat.items.length}</span></div>
-        <div class="cat-actions">
-          <button class="row-btn" data-act="size-cat" title="切换卡片宽度">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button class="row-btn" data-act="edit-cat" title="重命名 / 删除">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 16-.8 4.8L8 20 19 9a2.1 2.1 0 0 0-3-3L4 16Z" stroke-linejoin="round"/></svg>
-          </button>
-          <button class="row-btn" data-act="add-site" title="添加网站">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
-          </button>
+    const tiles = cat.items.map((s, i) => tileHTML(cat, s, i)).join("");
+    return `<div class="view-head anim" style="--i:0">
+        <span class="view-icon" style="--hue:${hue}">${icon(catIconKey(cat.name))}</span>
+        <div class="view-head-text"><h2>${esc(cat.name)}</h2><span>${cat.items.length} 个网站${editing ? " · 拖拽排序，拖到左侧分类可移动" : ""}</span></div>
+        <div class="view-head-actions">
+          <button class="btn primary" data-act="add-site" data-cat="${cat.id}">${icon("plus")} 添加网站</button>
+          <button class="btn ghost edit-only" data-act="edit-cat" data-cat="${cat.id}">编辑分类</button>
         </div>
       </div>
-      <div class="sites">${cat.items.map((s) => siteHTML(cat.id, s)).join("")}</div>
-      <button class="cat-add" data-act="add-site">+ 添加网站</button>
-    </section>`;
+      ${cat.items.length
+        ? `<div class="tile-grid" data-cat="${cat.id}">${tiles}</div>`
+        : `<div class="empty-note">这个分类还没有网站，点右上角「添加网站」。</div>`}`;
   }
 
-  function renderCategories() {
-    catMount.innerHTML = state.categories.map(categoryHTML).join("");
-    if (document.body.classList.contains("editing")) {
-      catMount.querySelectorAll(".site").forEach((s) => s.setAttribute("draggable", "true"));
+  function allHTML() {
+    const total = state.categories.reduce((n, c) => n + c.items.length, 0);
+    const groups = state.categories.map((cat) => {
+      const hue = catHue(cat.name);
+      const tiles = cat.items.map((s, i) => tileHTML(cat, s, i)).join("");
+      return `<section class="all-group" data-cat="${cat.id}">
+        <div class="group-head"><span class="group-ico" style="--hue:${hue}">${icon(catIconKey(cat.name))}</span><h3>${esc(cat.name)}</h3><span class="group-count">${cat.items.length}</span></div>
+        <div class="tile-grid">${tiles}</div>
+      </section>`;
+    }).join("");
+    return `<div class="view-head anim" style="--i:0">
+        <span class="view-icon all-icon">${icon("grid")}</span>
+        <div class="view-head-text"><h2>全部网站</h2><span>${total} 个网站 · ${state.categories.length} 个分类</span></div>
+      </div>
+      <div class="all-groups">${groups}</div>
+      <div class="empty-note hidden" id="noResults">没有找到匹配的网站</div>`;
+  }
+
+  function renderView() {
+    $("viewTitle").textContent = viewTitleText();
+    if (view.type === "home") viewEl.innerHTML = homeHTML();
+    else if (view.type === "all") viewEl.innerHTML = allHTML();
+    else if (view.type === "category") viewEl.innerHTML = categoryViewHTML(view.catId);
+    else viewEl.innerHTML = otherViewHTML(view.type);
+
+    if (view.type === "home") {
+      tick();
+      updateStats();
+      renderTodos();
+      renderNotes();
+      renderRecent();
+      paintWeatherState();
+    } else if (view.type === "all") {
+      applySearchFilter();
+    } else if (view.type === "category") {
+      /* static tiles */
+    } else if (view.type === "todos") {
+      renderTodos();
+    } else if (view.type === "notes") {
+      renderNotes();
+    } else if (view.type === "pomodoro") {
+      renderPomo();
+    } else if (view.type === "fx") {
+      paintFxState();
     }
-    document.getElementById("statSites").textContent = state.categories.reduce((n, c) => n + c.items.length, 0);
-    document.getElementById("statCats").textContent = state.categories.length;
-    applySearchFilter();
   }
 
-  /* ── search ──────────────────────────────────────────── */
-  const searchInput = document.getElementById("search");
-  const engineLabel = document.getElementById("engineLabel");
-  const engineBtn = document.getElementById("engineBtn");
-
-  function currentEngine() {
-    return ENGINES.find((e) => e.id === state.engine) || ENGINES[0];
+  function updateStats() {
+    const ss = $("statSites"), sc = $("statCats"), st = $("statTodos");
+    if (ss) ss.textContent = state.categories.reduce((n, c) => n + c.items.length, 0);
+    if (sc) sc.textContent = state.categories.length;
+    if (st) st.textContent = state.todos.filter((t) => !t.done).length;
   }
+
+  /* ══════════ search (toolbar) ══════════ */
+  function currentEngine() { return ENGINES.find((e) => e.id === state.engine) || ENGINES[0]; }
   function renderEngine() {
-    engineLabel.textContent = currentEngine().label;
+    $("engineLabel").textContent = currentEngine().label;
     searchInput.placeholder = `搜索网站，或输入关键词用${currentEngine().label}搜索`;
   }
-  engineBtn.addEventListener("click", () => {
+  $("engineBtn").addEventListener("click", () => {
     const i = ENGINES.findIndex((e) => e.id === state.engine);
     state.engine = ENGINES[(i + 1) % ENGINES.length].id;
     renderEngine();
     save();
     searchInput.focus();
   });
-
-  function matchSite(text, q) {
-    if (!q) return true;
-    if (text.includes(q)) return true;
-    return q.length >= 2 && !!fuzzyIndexes(text, q);
-  }
   function applySearchFilter() {
+    if (view.type !== "all") return;
     const q = searchInput.value.trim().toLowerCase();
     let total = 0;
-    document.querySelectorAll("#catMount .cat").forEach((card) => {
+    viewEl.querySelectorAll(".all-group").forEach((group) => {
       let shown = 0;
-      card.querySelectorAll(".site").forEach((row) => {
-        const hit = !q || matchSite(row.dataset.search || "", q);
-        row.classList.toggle("hidden", !hit);
+      group.querySelectorAll(".tile").forEach((t) => {
+        const hit = !q || matchSite(t.dataset.search || "", q);
+        t.classList.toggle("hidden", !hit);
         if (hit) {
-          const nameEl = row.querySelector(".name");
-          if (nameEl) nameEl.innerHTML = highlightText(row.dataset.title || "", q);
+          const nameEl = t.querySelector(".tile-name");
+          if (nameEl) nameEl.innerHTML = highlightText(t.dataset.title || "", q);
           shown++;
+          total++;
         }
       });
-      total += shown;
-      card.classList.toggle("empty", !!q && shown === 0);
+      group.classList.toggle("hidden", !!q && shown === 0);
     });
-    document.getElementById("noResults").classList.toggle("hidden", !q || total > 0);
+    const nr = $("noResults");
+    if (nr) nr.classList.toggle("hidden", !q || total > 0);
   }
-  searchInput.addEventListener("input", applySearchFilter);
-
+  searchInput.addEventListener("input", () => {
+    if (searchInput.value.trim() && view.type !== "all") {
+      view = { type: "all" };
+      renderSidebar();
+      renderView();
+    } else {
+      applySearchFilter();
+    }
+  });
   searchInput.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { searchInput.value = ""; applySearchFilter(); searchInput.blur(); return; }
     if (e.key !== "Enter") return;
@@ -520,171 +920,207 @@
     const first = parts[0].toLowerCase();
     const eng = ENGINES.find((x) => x.aliases.includes(first));
     let target;
-    if (eng && parts.length > 1) {
-      target = eng.url + encodeURIComponent(raw.slice(parts[0].length).trim());
-    } else if (looksLikeUrl(raw)) {
-      target = safeUrl(raw) || currentEngine().url + encodeURIComponent(raw);
-    } else {
-      target = currentEngine().url + encodeURIComponent(raw);
-    }
+    if (eng && parts.length > 1) target = eng.url + encodeURIComponent(raw.slice(parts[0].length).trim());
+    else if (looksLikeUrl(raw)) target = safeUrl(raw) || currentEngine().url + encodeURIComponent(raw);
+    else target = currentEngine().url + encodeURIComponent(raw);
     window.open(target, "_blank", "noopener");
   });
 
-  /* ── hit tracking / recent ───────────────────────────── */
-  function recordHit(url) {
-    const h = state.hits[url] || { count: 0, last: 0 };
-    h.count += 1;
-    h.last = Date.now();
-    state.hits[url] = h;
-    save();
-    renderRecent();
-  }
-
-  function allSites() {
-    const out = [];
-    for (const c of state.categories) for (const s of c.items) out.push({ cat: c.name, site: s });
-    return out;
-  }
-
-  function renderRecent() {
-    const rows = allSites()
-      .map((x) => ({ ...x, hit: state.hits[x.site.url] || { count: 0, last: 0 } }))
-      .filter((x) => x.hit.count > 0)
-      .sort((a, b) => b.hit.count - a.hit.count || b.hit.last - a.hit.last)
-      .slice(0, 6);
-    const mount = document.getElementById("recentList");
-    if (!rows.length) {
-      const picks = [];
-      for (let depth = 0; picks.length < 6; depth++) {
-        let any = false;
-        for (const c of state.categories) {
-          if (!c.items[depth]) continue;
-          picks.push({ cat: c.name, site: c.items[depth] });
-          any = true;
-          if (picks.length === 6) break;
-        }
-        if (!any) break;
-      }
-      mount.innerHTML =
-        '<div class="empty-note" style="grid-column:1/-1;padding:0 2px 6px">还没有打开记录，先试试这些：</div>' +
-        picks
-          .map(
-            (r, i) => `<a class="recent-row" href="${esc(r.site.url)}" target="_blank" rel="noopener noreferrer" data-url="${esc(r.site.url)}">
-              <span class="rank">${i + 1}</span>
-              ${faviconHTML(r.site.url, r.site.title)}
-              <span class="name">${esc(r.site.title)}</span>
-              <span class="count">${esc(r.cat)}</span>
-            </a>`
-          )
-          .join("");
+  /* sidebar filter */
+  sideFilter.addEventListener("input", () => { sideQuery = sideFilter.value; renderSidebar(); });
+  sideFilter.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { sideFilter.value = ""; sideQuery = ""; renderSidebar(); sideFilter.blur(); return; }
+    if (e.key !== "Enter") return;
+    const q = sideQuery.trim().toLowerCase();
+    if (!q) return;
+    const match = sideMatches()[0];
+    if (match) {
+      recordHit(match.site.url);
+      window.open(match.site.url, "_blank", "noopener");
       return;
     }
-    mount.innerHTML = rows
-      .map(
-        (r, i) => `<a class="recent-row" href="${esc(r.site.url)}" target="_blank" rel="noopener noreferrer" data-url="${esc(r.site.url)}">
-          <span class="rank">${i + 1}</span>
-          ${faviconHTML(r.site.url, r.site.title)}
-          <span class="name">${esc(r.site.title)}</span>
-          <span class="count">${r.hit.count}</span>
-        </a>`
-      )
-      .join("");
+    const cat = state.categories.find((c) => c.name.toLowerCase().includes(q));
+    if (cat) go({ type: "category", catId: cat.id });
+    else go({ type: "all" });
+  });
+
+  /* ══════════ pointer spotlight ══════════ */
+  let spotEl = null;
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    const el = e.target.closest(".spot");
+    if (el !== spotEl) spotEl = el;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    el.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }, { passive: true });
+
+  /* ══════════ tool / notes / todo views ══════════ */
+  function otherViewHTML(type) {
+    if (type === "todos") {
+      return `<div class="view-head anim" style="--i:0">
+          <span class="view-icon" style="--hue:150">${icon("check")}</span>
+          <div class="view-head-text"><h2>待办</h2><span>点击圆点切换优先级 · 拖拽排序</span></div>
+        </div>
+        <section class="card spot todo-page anim" style="--i:1">
+          <div class="card-head"><div class="card-title">待办 <span id="todoCount">0</span></div></div>
+          <div class="todo-list full" id="todoList"></div>
+          <form class="todo-add" id="todoForm">${icon("plus")}<input id="todoInput" type="text" placeholder="添加一件要做的事，回车确认" autocomplete="off" /></form>
+          <div class="todo-hint">圆点：普通 → 中 → 高 优先级</div>
+        </section>`;
+    }
+    if (type === "notes") {
+      return `<div class="view-head anim" style="--i:0">
+          <span class="view-icon" style="--hue:45">${icon("note")}</span>
+          <div class="view-head-text"><h2>便签</h2><span>自动保存</span></div>
+        </div>
+        <section class="card spot notes-page anim" style="--i:1">
+          <div class="card-head"><div class="card-title">便签</div><span class="spacer saved-hint" id="savedHint">已保存</span></div>
+          <textarea id="note" placeholder="随手记点什么……内容会自动保存在本地"></textarea>
+        </section>`;
+    }
+    if (type === "pomodoro") {
+      return `<div class="view-head anim" style="--i:0">
+          <span class="view-icon" style="--hue:268">${icon("timer")}</span>
+          <div class="view-head-text"><h2>专注</h2><span>25 分钟专注 / 5 分钟休息</span></div>
+        </div>
+        <section class="card spot pomo-page anim" id="pomoCard" style="--i:1">
+          <div class="pomo-time" id="pomoTime">25:00</div>
+          <div class="pomo-mode" id="pomoMode">专注 25 分钟</div>
+          <div class="pomo-bar"><i id="pomoBar"></i></div>
+          <div class="pomo-actions">
+            <button class="btn primary" data-act="pomo-toggle" id="pomoToggle">开始</button>
+            <button class="btn" data-act="pomo-switch" id="pomoSwitch">休息 5 分钟</button>
+            <button class="btn ghost" data-act="pomo-reset" id="pomoReset">重置</button>
+          </div>
+        </section>`;
+    }
+    if (type === "toolbox") {
+      return `<div class="view-head anim" style="--i:0">
+          <span class="view-icon" style="--hue:205">${icon("toolbox")}</span>
+          <div class="view-head-text"><h2>工具箱</h2><span>计算器 · JSON · Base64 · 时间戳</span></div>
+        </div>
+        <section class="card spot toolbox-page anim" style="--i:1">
+          <div class="card-head">
+            <div class="card-title">工具箱</div>
+            <div class="tool-tabs" id="toolTabs">
+              <button data-tool="calc" class="on">计算器</button>
+              <button data-tool="json">JSON</button>
+              <button data-tool="b64">Base64</button>
+              <button data-tool="ts">时间戳</button>
+            </div>
+          </div>
+          <div class="tool-pane" data-pane="calc">
+            <input id="calcInput" placeholder="输入算式，如 (1280*1.08)/3，回车计算" autocomplete="off" />
+            <div class="tool-result" id="calcResult">= 0</div>
+          </div>
+          <div class="tool-pane hidden" data-pane="json">
+            <textarea id="jsonInput" placeholder="粘贴 JSON 文本…"></textarea>
+            <div class="tool-row">
+              <button class="btn" data-act="json-format">格式化</button>
+              <button class="btn" data-act="json-minify">压缩</button>
+              <button class="btn" data-act="json-copy">复制</button>
+              <span class="tool-msg" id="jsonMsg"></span>
+            </div>
+          </div>
+          <div class="tool-pane hidden" data-pane="b64">
+            <textarea id="b64Input" placeholder="输入要编码或解码的文本…"></textarea>
+            <div class="tool-row">
+              <button class="btn" data-act="b64-encode">编码</button>
+              <button class="btn" data-act="b64-decode">解码</button>
+              <button class="btn" data-act="b64-copy">复制</button>
+              <span class="tool-msg" id="b64Msg"></span>
+            </div>
+          </div>
+          <div class="tool-pane hidden" data-pane="ts">
+            <div class="tool-row">
+              <input id="tsInput" placeholder="时间戳或日期，如 1735689600 / 2025-01-01" autocomplete="off" />
+              <button class="btn primary" data-act="ts-convert">转换</button>
+            </div>
+            <div class="tool-result mono" id="tsResult">—</div>
+          </div>
+        </section>`;
+    }
+    if (type === "fx") {
+      return `<div class="view-head anim" style="--i:0">
+          <span class="view-icon" style="--hue:150">${icon("fx")}</span>
+          <div class="view-head-text"><h2>汇率</h2><span>兑人民币 · 每小时更新</span></div>
+          <div class="view-head-actions"><button class="btn" data-act="fx-refresh">${icon("refresh")} 刷新</button></div>
+        </div>
+        <section class="card spot fx-page anim" style="--i:1">
+          <div id="fxBody"><div class="weather-skeleton"></div></div>
+        </section>`;
+    }
+    return `<div class="empty-note">没有这个页面</div>`;
   }
 
-  /* ── todos ───────────────────────────────────────────── */
-  const todoForm = document.getElementById("todoForm");
-  const todoInput = document.getElementById("todoInput");
-
   function renderTodos() {
-    const mount = document.getElementById("todoList");
+    const mount = $("todoList");
+    if (!mount) return;
     const left = state.todos.filter((t) => !t.done).length;
-    document.getElementById("todoCount").textContent = state.todos.length ? `${left} / ${state.todos.length}` : "0";
-    document.getElementById("statTodos").textContent = left;
+    const c = $("todoCount");
+    if (c) c.textContent = state.todos.length ? `${left} / ${state.todos.length}` : "0";
+    const st = $("statTodos");
+    if (st) st.textContent = left;
     if (!state.todos.length) {
       mount.innerHTML = '<div class="empty-note">没有待办，添加一条试试。</div>';
       return;
     }
-    mount.innerHTML = state.todos
-      .map(
-        (t) => `<div class="todo-item ${t.done ? "done" : ""}" data-id="${t.id}" draggable="true">
-          <button class="todo-check" data-act="toggle-todo" title="${t.done ? "标记为未完成" : "完成"}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5L20 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button class="todo-prio${t.priority ? " p" + t.priority : ""}" data-act="prio-todo" title="点击切换优先级"></button>
-          <span class="todo-text">${esc(t.text)}</span>
-          <button class="todo-del" data-act="del-todo" title="删除">×</button>
-        </div>`
-      )
-      .join("");
+    const limit = view.type === "home" ? 4 : 200;
+    const list = state.todos.slice(0, limit);
+    mount.innerHTML = list.map((t) => `<div class="todo-item ${t.done ? "done" : ""}" data-id="${t.id}" draggable="true">
+        <button class="todo-check" data-act="toggle-todo" title="${t.done ? "标记为未完成" : "完成"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5L20 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="todo-prio${t.priority ? " p" + t.priority : ""}" data-act="prio-todo" title="点击切换优先级"></button>
+        <span class="todo-text">${esc(t.text)}</span>
+        <button class="todo-del" data-act="del-todo" title="删除">×</button>
+      </div>`).join("");
+    if (view.type === "home" && state.todos.length > limit) {
+      mount.insertAdjacentHTML("beforeend", `<div class="empty-note" style="padding:4px 8px">还有 ${state.todos.length - limit} 条…</div>`);
+    }
   }
 
-  const todoListEl = document.getElementById("todoList");
-  let todoDragId = null;
-  todoListEl.addEventListener("dragstart", (e) => {
-    const item = e.target.closest(".todo-item");
-    if (!item) return;
-    todoDragId = item.dataset.id;
-    item.classList.add("dragging");
-    e.dataTransfer.effectAllowed = "move";
-    try { e.dataTransfer.setData("text/plain", todoDragId); } catch { /* ignore */ }
-  });
-  todoListEl.addEventListener("dragend", () => {
-    todoDragId = null;
-    todoListEl.querySelectorAll(".dragging,.drop-before").forEach((el) => el.classList.remove("dragging", "drop-before"));
-  });
-  todoListEl.addEventListener("dragover", (e) => {
-    if (!todoDragId) return;
-    e.preventDefault();
-    todoListEl.querySelectorAll(".drop-before").forEach((el) => el.classList.remove("drop-before"));
-    const rows = [...todoListEl.querySelectorAll(".todo-item:not(.dragging)")];
-    const after = rows.find((r) => {
-      const b = r.getBoundingClientRect();
-      return e.clientY < b.top + b.height / 2;
-    });
-    if (after) after.classList.add("drop-before");
-  });
-  todoListEl.addEventListener("drop", (e) => {
-    if (!todoDragId) return;
-    e.preventDefault();
-    const target = todoListEl.querySelector(".drop-before");
-    const beforeId = target ? target.dataset.id : null;
-    const from = state.todos.findIndex((x) => x.id === todoDragId);
-    if (from < 0) return;
-    const [item] = state.todos.splice(from, 1);
-    const at = beforeId ? state.todos.findIndex((x) => x.id === beforeId) : -1;
-    if (at < 0) state.todos.push(item);
-    else state.todos.splice(at, 0, item);
-    todoDragId = null;
-    renderTodos();
-    save();
-  });
-
-  todoForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const text = todoInput.value.trim();
-    if (!text) return;
-    state.todos.unshift({ id: uid(), text, done: false, priority: 0 });
-    todoInput.value = "";
-    renderTodos();
-    save();
-  });
-
-  /* ── notes ───────────────────────────────────────────── */
-  const noteEl = document.getElementById("note");
-  const savedHint = document.getElementById("savedHint");
-  noteEl.value = state.note;
   let noteTimer = null;
-  noteEl.addEventListener("input", () => {
+  function renderNotes() {
+    const ta = $("note");
+    if (ta) ta.value = state.note;
+    const hint = $("savedHint");
+    if (hint) hint.classList.remove("show");
+  }
+  function handleNoteInput(ta) {
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => {
-      state.note = noteEl.value;
+      state.note = ta.value;
       save();
-      savedHint.classList.add("show");
-      setTimeout(() => savedHint.classList.remove("show"), 1200);
-    }, 400);
-  });
+      const hint = $("savedHint");
+      if (hint) {
+        hint.classList.add("show");
+        setTimeout(() => hint.classList.remove("show"), 1200);
+      }
+    }, 350);
+  }
 
-  /* ── weather ─────────────────────────────────────────── */
+  function renderRecent() {
+    const mount = $("recentList");
+    if (!mount) return;
+    const rows = allSites()
+      .map((x) => ({ ...x, hit: state.hits[x.site.url] || { count: 0, last: 0 } }))
+      .filter((x) => x.hit.count > 0)
+      .sort((a, b) => (b.hit.count - a.hit.count) || (b.hit.last - a.hit.last))
+      .slice(0, 6);
+    if (!rows.length) {
+      const picks = frequentSites().slice(0, 6);
+      mount.innerHTML =
+        '<div class="empty-note" style="grid-column:1/-1;padding:0 2px 6px">还没有打开记录，先试试这些：</div>' +
+        picks.map((r, i) => `<a class="recent-row" href="${esc(r.site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-url="${esc(r.site.url)}">
+          <span class="rank">${i + 1}</span>${faviconHTML(r.site.url, r.site.title)}<span class="name">${esc(r.site.title)}</span><span class="count">${esc(r.cat.name)}</span></a>`).join("");
+      return;
+    }
+    mount.innerHTML = rows.map((r, i) => `<a class="recent-row" href="${esc(r.site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-url="${esc(r.site.url)}">
+      <span class="rank">${i + 1}</span>${faviconHTML(r.site.url, r.site.title)}<span class="name">${esc(r.site.title)}</span><span class="count">${r.hit.count}</span></a>`).join("");
+  }
+
+  /* ══════════ weather ══════════ */
   const WICONS = {
     sun: '<circle cx="16" cy="16" r="6"/><path d="M16 4v2M16 26v2M4 16h2M26 16h2M7.5 7.5l1.4 1.4M23.1 23.1l1.4 1.4M7.5 24.5l1.4-1.4M23.1 8.9l1.4-1.4" stroke-linecap="round"/>',
     cloud: '<path d="M11 22h11a4 4 0 0 0 .6-7.95A6.5 6.5 0 0 0 10 12.5 4.8 4.8 0 0 0 11 22Z" stroke-linejoin="round"/>',
@@ -697,35 +1133,42 @@
   const WCODE = [
     [0, "晴", "sun"], [1, "大致晴", "partly"], [2, "多云", "partly"], [3, "阴", "cloud"],
     [45, "有雾", "fog"], [48, "雾凇", "fog"],
-    [51, "小毛雨", "rain"], [53, "毛毛雨", "rain"], [55, "浓毛雨", "rain"],
-    [56, "冻毛雨", "rain"], [57, "冻毛雨", "rain"],
-    [61, "小雨", "rain"], [63, "中雨", "rain"], [65, "大雨", "rain"],
-    [66, "冻雨", "rain"], [67, "冻雨", "rain"],
+    [51, "小毛雨", "rain"], [53, "毛毛雨", "rain"], [55, "浓毛雨", "rain"], [56, "冻毛雨", "rain"], [57, "冻毛雨", "rain"],
+    [61, "小雨", "rain"], [63, "中雨", "rain"], [65, "大雨", "rain"], [66, "冻雨", "rain"], [67, "冻雨", "rain"],
     [71, "小雪", "snow"], [73, "中雪", "snow"], [75, "大雪", "snow"], [77, "雪粒", "snow"],
-    [80, "阵雨", "rain"], [81, "阵雨", "rain"], [82, "强阵雨", "rain"],
-    [85, "阵雪", "snow"], [86, "强阵雪", "snow"],
+    [80, "阵雨", "rain"], [81, "阵雨", "rain"], [82, "强阵雨", "rain"], [85, "阵雪", "snow"], [86, "强阵雪", "snow"],
     [95, "雷暴", "storm"], [96, "雷暴冰雹", "storm"], [99, "强雷暴冰雹", "storm"],
   ];
   function weatherInfo(code) {
     const hit = WCODE.find(([c]) => c === code);
     return hit ? { label: hit[1], icon: hit[2] } : { label: "未知", icon: "cloud" };
   }
-
-  const weatherBody = document.getElementById("weatherBody");
-  const weatherCity = document.getElementById("weatherCity");
   let weatherLoading = false;
-
+  function paintWeatherState() {
+    const body = $("weatherBody");
+    if (!body) return;
+    const cityEl = $("weatherCity");
+    if (cityEl) cityEl.textContent = state.city || "北京";
+    if (weatherData) { paintWeather(weatherData, weatherData.name || state.city); return; }
+    if (weatherError) {
+      body.innerHTML = '<div class="empty-note">天气加载失败，<button class="mini-link" data-act="weather-refresh">重试</button></div>';
+      return;
+    }
+    body.innerHTML = '<div class="weather-skeleton"></div>';
+    if (!weatherLoading) loadWeather(false);
+  }
   async function loadWeather(force) {
     if (weatherLoading) return;
     weatherLoading = true;
     const city = state.city || "北京";
-    weatherCity.textContent = city;
-    const cacheKey = "bento-weather-v2:" + city;
+    const cacheKey = "bento-weather-v3:" + city;
     if (!force) {
       try {
         const cached = JSON.parse(store.getItem(cacheKey) || "null");
         if (cached && Date.now() - cached.at < 30 * 60 * 1000) {
-          paintWeather(cached.data, city);
+          weatherData = cached.data;
+          weatherError = false;
+          paintWeatherState();
           weatherLoading = false;
           return;
         }
@@ -748,14 +1191,11 @@
       for (let i = 0; i < times.length && hourly.length < 6; i++) {
         const t = new Date(times[i]).getTime();
         if (t >= nowMs - 30 * 60 * 1000) {
-          hourly.push({
-            label: `${new Date(times[i]).getHours()}时`,
-            temp: Math.round(w.hourly.temperature_2m[i]),
-            code: w.hourly.weather_code[i],
-          });
+          hourly.push({ label: `${new Date(times[i]).getHours()}时`, temp: Math.round(w.hourly.temperature_2m[i]), code: w.hourly.weather_code[i] });
         }
       }
-      const data = {
+      weatherData = {
+        name: place.name || city,
         temp: Math.round(w.current.temperature_2m),
         code: w.current.weather_code,
         humidity: w.current.relative_humidity_2m,
@@ -763,30 +1203,28 @@
         min: Math.round(w.daily.temperature_2m_min[0]),
         hourly,
       };
-      try { store.setItem(cacheKey, JSON.stringify({ at: Date.now(), data })); } catch { /* ignore */ }
-      paintWeather(data, place.name || city);
+      weatherError = false;
+      try { store.setItem(cacheKey, JSON.stringify({ at: Date.now(), data: weatherData })); } catch { /* ignore */ }
+      paintWeatherState();
     } catch {
-      weatherBody.innerHTML = `<div class="empty-note">天气加载失败，检查网络后<button id="weatherRetry" style="color:var(--accent)">重试</button></div>`;
-      const retry = document.getElementById("weatherRetry");
-      if (retry) retry.addEventListener("click", () => loadWeather(true));
+      weatherError = true;
+      weatherData = null;
+      paintWeatherState();
     } finally {
       weatherLoading = false;
     }
   }
-
   function paintWeather(d, name) {
+    const body = $("weatherBody");
+    if (!body) return;
+    const cityEl = $("weatherCity");
+    if (cityEl) cityEl.textContent = name;
     const info = weatherInfo(d.code);
     const hours = Array.isArray(d.hourly) ? d.hourly : [];
     const hoursHtml = hours.length
-      ? `<div class="weather-hours">${hours
-          .map((h) => {
-            const hi = weatherInfo(h.code).icon;
-            return `<div class="weather-hour"><span>${esc(h.label)}</span><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">${WICONS[hi] || WICONS.cloud}</svg><b>${h.temp}°</b></div>`;
-          })
-          .join("")}</div>`
+      ? `<div class="weather-hours">${hours.map((h) => `<div class="weather-hour"><span>${esc(h.label)}</span><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">${WICONS[weatherInfo(h.code).icon] || WICONS.cloud}</svg><b>${h.temp}°</b></div>`).join("")}</div>`
       : "";
-    weatherCity.textContent = name;
-    weatherBody.innerHTML = `
+    body.innerHTML = `
       <div class="weather-main">
         <svg class="weather-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">${WICONS[info.icon] || WICONS.cloud}</svg>
         <div>
@@ -798,509 +1236,79 @@
       <div class="weather-foot"><span>最高 ${d.max}° · 最低 ${d.min}°</span><span>${esc(name)}</span></div>`;
   }
 
-  document.getElementById("weatherRefresh").addEventListener("click", () => loadWeather(true));
-
-  /* ── dialogs / CRUD ──────────────────────────────────── */
-  const siteDlg = document.getElementById("siteDlg");
-  const catDlg = document.getElementById("catDlg");
-  const menuDlg = document.getElementById("menuDlg");
-  const siteForm = document.getElementById("siteForm");
-  const catForm = document.getElementById("catForm");
-  let editingSite = null; // {catId, siteId}
-  let editingCat = null; // catId
-
-  function fillCategorySelect(selected) {
-    const sel = document.getElementById("fCat");
-    sel.innerHTML = state.categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
-    if (selected) sel.value = selected;
-  }
-
-  function openSiteDialog(catId, site) {
-    editingSite = site ? { catId, siteId: site.id } : null;
-    document.getElementById("siteDlgTitle").textContent = site ? "编辑网站" : "添加网站";
-    document.getElementById("fTitle").value = site ? site.title : "";
-    document.getElementById("fUrl").value = site ? site.url : "";
-    fillCategorySelect(catId);
-    siteDlg.showModal();
-    setTimeout(() => document.getElementById("fTitle").focus(), 30);
-  }
-
-  siteForm.addEventListener("submit", (e) => {
-    if (e.submitter && e.submitter.value === "cancel") return;
-    e.preventDefault();
-    const title = document.getElementById("fTitle").value.trim();
-    const url = safeUrl(document.getElementById("fUrl").value);
-    const catId = document.getElementById("fCat").value;
-    if (!title) { toast("请填写名称"); return; }
-    if (!url) { toast("网址格式不正确"); return; }
-    const cat = state.categories.find((c) => c.id === catId);
-    if (!cat) return;
-    const isOwn = (c, i) => editingSite && c.id === editingSite.catId && i.id === editingSite.siteId;
-    const dupCat = state.categories.find((c) => c.items.some((i) => normKey(i.url) === normKey(url) && !isOwn(c, i)));
-    if (dupCat && !confirm(`链接已存在于「${dupCat.name}」，仍要保存？`)) return;
-    if (editingSite) {
-      const from = state.categories.find((c) => c.id === editingSite.catId);
-      const site = from && from.items.find((i) => i.id === editingSite.siteId);
-      if (site) {
-        site.title = title;
-        site.url = url;
-        if (from.id !== catId) {
-          from.items = from.items.filter((i) => i.id !== site.id);
-          cat.items.push(site);
-        }
-      }
-    } else {
-      cat.items.push({ id: uid(), title, url });
+  /* ══════════ fx ══════════ */
+  const FX_KEY = "bento-fx-v1";
+  let fxLoading = false;
+  function paintFxState() {
+    const body = $("fxBody");
+    if (!body) return;
+    if (fxRates) { paintFx(fxRates); return; }
+    if (fxError) {
+      body.innerHTML = '<div class="empty-note">汇率加载失败，<button class="mini-link" data-act="fx-refresh">重试</button></div>';
+      return;
     }
-    siteDlg.close();
-    renderCategories();
-    renderRecent();
-    save();
-    toast(editingSite ? "已保存" : "已添加");
-  });
-
-  document.getElementById("fetchTitleBtn").addEventListener("click", async () => {
-    const url = safeUrl(document.getElementById("fUrl").value);
-    const btn = document.getElementById("fetchTitleBtn");
-    if (!url) { toast("先填写正确的网址"); return; }
-    btn.disabled = true;
-    btn.textContent = "获取中…";
+    body.innerHTML = '<div class="weather-skeleton"></div>';
+    if (!fxLoading) loadFx(false);
+  }
+  async function loadFx(force) {
+    if (fxLoading) return;
+    fxLoading = true;
+    if (!force) {
+      try {
+        const cached = JSON.parse(store.getItem(FX_KEY) || "null");
+        if (cached && Date.now() - cached.at < 60 * 60 * 1000) {
+          fxRates = cached.rates;
+          fxError = false;
+          paintFxState();
+          fxLoading = false;
+          return;
+        }
+      } catch { /* ignore */ }
+    }
     try {
-      const res = await fetchTimeout(`https://api.microlink.io/?url=${encodeURIComponent(url)}`, { headers: { Accept: "application/json" } }, 9000);
+      const res = await fetchTimeout("https://open.er-api.com/v6/latest/USD", {}, 12000);
       const j = await res.json();
-      const t = j && j.data && j.data.title;
-      if (!t) throw new Error("no title");
-      document.getElementById("fTitle").value = String(t).slice(0, 60);
-      toast("已获取标题");
+      if (!j || !j.rates || !j.rates.CNY) throw new Error("bad");
+      fxRates = { CNY: j.rates.CNY, EUR: j.rates.EUR, JPY: j.rates.JPY, HKD: j.rates.HKD };
+      fxError = false;
+      try { store.setItem(FX_KEY, JSON.stringify({ at: Date.now(), rates: fxRates })); } catch { /* ignore */ }
+      paintFxState();
     } catch {
-      document.getElementById("fTitle").value = document.getElementById("fTitle").value.trim() || hostOf(url);
-      toast("获取失败，已用域名代替");
+      fxError = true;
+      paintFxState();
     } finally {
-      btn.disabled = false;
-      btn.textContent = "抓标题";
+      fxLoading = false;
     }
-  });
-
-  function openCatDialog(cat) {
-    editingCat = cat ? cat.id : null;
-    document.getElementById("catDlgTitle").textContent = cat ? "编辑分类" : "新建分类";
-    document.getElementById("fCatName").value = cat ? cat.name : "";
-    document.getElementById("catDeleteBtn").style.display = cat ? "" : "none";
-    catDlg.showModal();
-    setTimeout(() => document.getElementById("fCatName").focus(), 30);
+  }
+  function paintFx(r) {
+    const body = $("fxBody");
+    if (!body) return;
+    const cny = r.CNY;
+    const rows = [
+      ["1 USD", `¥${cny.toFixed(3)}`],
+      ["1 EUR", `¥${(cny / r.EUR).toFixed(3)}`],
+      ["100 JPY", `¥${((cny / r.JPY) * 100).toFixed(2)}`],
+      ["1 HKD", `¥${(cny / r.HKD).toFixed(3)}`],
+    ];
+    body.innerHTML = rows.map(([cur, val]) => `<div class="fx-row"><span class="cur">${cur}</span><span class="val">${val}</span></div>`).join("");
   }
 
-  catForm.addEventListener("submit", (e) => {
-    if (e.submitter && e.submitter.value === "cancel") return;
-    e.preventDefault();
-    const name = document.getElementById("fCatName").value.trim();
-    if (!name) { toast("请填写分类名称"); return; }
-    if (editingCat) {
-      const cat = state.categories.find((c) => c.id === editingCat);
-      if (cat) cat.name = name;
-    } else {
-      state.categories.push({ id: uid(), name, items: [] });
-    }
-    catDlg.close();
-    renderCategories();
-    save();
-  });
-
-  document.getElementById("catDeleteBtn").addEventListener("click", () => {
-    const cat = state.categories.find((c) => c.id === editingCat);
-    if (!cat) return;
-    if (!confirm(`删除分类「${cat.name}」及其中的 ${cat.items.length} 个网站？`)) return;
-    state.categories = state.categories.filter((c) => c.id !== cat.id);
-    catDlg.close();
-    renderCategories();
-    renderRecent();
-    save();
-    toast("分类已删除");
-  });
-
-  /* ── edit mode ───────────────────────────────────────── */
-  const editBtn = document.getElementById("editBtn");
-  const addCatBtn = document.getElementById("addCatBtn");
-  function setEditing(on) {
-    document.body.classList.toggle("editing", on);
-    editBtn.classList.toggle("on", on);
-    addCatBtn.classList.toggle("hidden", !on);
-    document.querySelectorAll(".site").forEach((s) => s.setAttribute("draggable", on ? "true" : "false"));
-    if (!on) document.querySelectorAll(".site").forEach((s) => s.classList.remove("drop-before", "dragging"));
-  }
-  editBtn.addEventListener("click", () => setEditing(!document.body.classList.contains("editing")));
-  addCatBtn.addEventListener("click", () => openCatDialog(null));
-
-  /* ── event delegation ────────────────────────────────── */
-  document.addEventListener("click", (e) => {
-    const actEl = e.target.closest("[data-act]");
-    if (actEl) {
-      const act = actEl.dataset.act;
-      const catCard = actEl.closest(".cat");
-      const siteRow = actEl.closest(".site");
-      const catId = catCard ? catCard.dataset.cat : null;
-      if (act === "add-site" && catId) { openSiteDialog(catId, null); return; }
-      if (act === "size-cat" && catId) {
-        const cat = state.categories.find((c) => c.id === catId);
-        if (cat) {
-          const cur = cat.size || (cat.items.length >= 5 ? 4 : 3);
-          cat.size = cur === 3 ? 4 : cur === 4 ? 6 : 3;
-          renderCategories();
-          save();
-          toast(`卡片宽度：${cat.size}/12`);
-        }
-        return;
-      }
-      if (act === "edit-cat" && catId) { openCatDialog(state.categories.find((c) => c.id === catId)); return; }
-      if (act === "edit-site" && siteRow) {
-        const cat = state.categories.find((c) => c.id === catId);
-        const site = cat && cat.items.find((i) => i.id === siteRow.dataset.id);
-        if (site) openSiteDialog(catId, site);
-        return;
-      }
-      if (act === "del-site" && siteRow) {
-        const cat = state.categories.find((c) => c.id === catId);
-        if (cat) {
-          cat.items = cat.items.filter((i) => i.id !== siteRow.dataset.id);
-          renderCategories();
-          renderRecent();
-          save();
-          toast("已删除");
-        }
-        return;
-      }
-      if (act === "toggle-todo") {
-        const item = actEl.closest(".todo-item");
-        const t = state.todos.find((x) => x.id === item.dataset.id);
-        if (t) { t.done = !t.done; renderTodos(); save(); }
-        return;
-      }
-      if (act === "prio-todo") {
-        const item = actEl.closest(".todo-item");
-        const t = state.todos.find((x) => x.id === item.dataset.id);
-        if (t) { t.priority = (t.priority + 1) % 3; renderTodos(); save(); }
-        return;
-      }
-      if (act === "del-todo") {
-        const item = actEl.closest(".todo-item");
-        state.todos = state.todos.filter((x) => x.id !== item.dataset.id);
-        renderTodos();
-        save();
-        return;
-      }
-    }
-    const link = e.target.closest("a.site-main, a.recent-row");
-    if (link && link.dataset.url) recordHit(link.dataset.url);
-  });
-
-  /* ── drag & drop ─────────────────────────────────────── */
-  let dragInfo = null;
-  catMount.addEventListener("dragstart", (e) => {
-    const row = e.target.closest(".site");
-    if (!row || !document.body.classList.contains("editing")) { e.preventDefault(); return; }
-    dragInfo = { catId: row.dataset.cat, siteId: row.dataset.id };
-    row.classList.add("dragging");
-    e.dataTransfer.effectAllowed = "move";
-    try { e.dataTransfer.setData("text/plain", row.dataset.id); } catch { /* ignore */ }
-  });
-  catMount.addEventListener("dragend", () => {
-    dragInfo = null;
-    catMount.querySelectorAll(".dragging,.drop-before").forEach((el) => el.classList.remove("dragging", "drop-before"));
-    catMount.querySelectorAll(".drop-end").forEach((el) => el.classList.remove("drop-end"));
-  });
-  catMount.addEventListener("dragover", (e) => {
-    if (!dragInfo) return;
-    const list = e.target.closest(".sites");
-    if (!list) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    catMount.querySelectorAll(".drop-before,.drop-end").forEach((el) => el.classList.remove("drop-before", "drop-end"));
-    const rows = [...list.querySelectorAll(".site:not(.dragging)")];
-    const after = rows.find((r) => {
-      const box = r.getBoundingClientRect();
-      return e.clientY < box.top + box.height / 2;
-    });
-    if (after) after.classList.add("drop-before");
-    else list.classList.add("drop-end");
-  });
-  catMount.addEventListener("drop", (e) => {
-    if (!dragInfo) return;
-    const list = e.target.closest(".sites");
-    if (!list) return;
-    e.preventDefault();
-    const catCard = list.closest(".cat");
-    const toCatId = catCard.dataset.cat;
-    const marker = list.querySelector(".drop-before");
-    const beforeId = marker ? marker.dataset.id : null;
-
-    const from = state.categories.find((c) => c.id === dragInfo.catId);
-    const to = state.categories.find((c) => c.id === toCatId);
-    if (!from || !to) return;
-    const idx = from.items.findIndex((i) => i.id === dragInfo.siteId);
-    if (idx < 0) return;
-    const [item] = from.items.splice(idx, 1);
-    const at = beforeId ? to.items.findIndex((i) => i.id === beforeId) : -1;
-    if (at < 0) to.items.push(item);
-    else to.items.splice(at, 0, item);
-    dragInfo = null;
-    renderCategories();
-    save();
-  });
-
-  /* ── import / export ─────────────────────────────────── */
-  function folderNameFor(dl) {
-    const prev = dl.previousElementSibling;
-    if (prev) {
-      if (prev.tagName === "H3") return prev.textContent.trim();
-      if (prev.tagName === "DT") {
-        const h = prev.querySelector(":scope > H3");
-        if (h) return h.textContent.trim();
-      }
-    }
-    if (dl.parentElement && dl.parentElement.tagName === "DT") {
-      const h = dl.parentElement.querySelector(":scope > H3");
-      if (h) return h.textContent.trim();
-    }
-    return "";
-  }
-
-  function importBookmarkHTML(html) {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    const anchors = [...doc.querySelectorAll("a[href]")];
-    if (!anchors.length) { toast("没有找到书签"); return; }
-    const mapped = new Map();
-    let skipped = 0;
-    for (const a of anchors) {
-      const url = safeUrl(a.getAttribute("href"));
-      if (!url) { skipped++; continue; }
-      const path = [];
-      let el = a;
-      while (el) {
-        if (el.tagName === "DL") {
-          const name = folderNameFor(el);
-          if (name) path.unshift(name);
-        }
-        el = el.parentElement;
-      }
-      const clean = path.filter((p) => !/^(书签栏|Bookmarks bar|Bookmarks Toolbar|其他书签|Other bookmarks|收藏夹栏)$/i.test(p));
-      const folder = (clean[clean.length - 1] || "导入").slice(0, 20);
-      if (!mapped.has(folder)) mapped.set(folder, []);
-      mapped.get(folder).push({ title: (a.textContent || "").trim() || hostOf(url), url });
-    }
-
-    let added = 0;
-    let dup = 0;
-    for (const [folder, items] of mapped) {
-      let cat = state.categories.find((c) => c.name.toLowerCase() === folder.toLowerCase());
-      if (!cat) {
-        cat = { id: uid(), name: folder, items: [] };
-        state.categories.push(cat);
-      }
-      const seen = new Set(cat.items.map((i) => i.url));
-      for (const item of items) {
-        if (seen.has(item.url)) { dup++; continue; }
-        seen.add(item.url);
-        cat.items.push({ id: uid(), title: item.title.slice(0, 80), url: item.url });
-        added++;
-      }
-    }
-    renderCategories();
-    save();
-    toast(`导入完成：新增 ${added} 个网站${dup ? `，跳过 ${dup} 个重复` : ""}${skipped ? `，忽略 ${skipped} 个无效链接` : ""}`);
-  }
-
-  document.getElementById("importBmBtn").addEventListener("click", () => document.getElementById("bmFile").click());
-  document.getElementById("bmFile").addEventListener("change", async (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    const text = await file.text();
-    menuDlg.close();
-    importBookmarkHTML(text);
-  });
-
-  document.getElementById("exportBtn").addEventListener("click", () => {
-    const payload = { ...state, exportedAt: new Date().toISOString() };
-    download(`bento-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2));
-    toast("已导出 JSON 备份");
-  });
-
-  document.getElementById("importJsonBtn").addEventListener("click", () => document.getElementById("jsonFile").click());
-  document.getElementById("jsonFile").addEventListener("change", async (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!confirm("导入会替换当前所有数据，确定继续？")) return;
-    try {
-      const data = JSON.parse(await file.text());
-      state = normalizeState(data);
-      refreshAll();
-      loadWeather(true);
-      save();
-      menuDlg.close();
-      toast("已导入备份");
-    } catch {
-      toast("文件不是有效的备份");
-    }
-  });
-
-  document.getElementById("resetBtn").addEventListener("click", () => {
-    if (!confirm("确定清空所有收藏、待办和便签？此操作不可撤销。")) return;
-    store.removeItem(KEY);
-    state = normalizeState(SEED);
-    refreshAll();
-    save();
-    menuDlg.close();
-    toast("已恢复初始数据");
-  });
-
-  document.getElementById("cityInput").value = state.city;
-  document.getElementById("citySave").addEventListener("click", () => {
-    const city = document.getElementById("cityInput").value.trim();
-    if (!city) return;
-    state.city = city;
-    save();
-    loadWeather(true);
-    menuDlg.close();
-    toast(`天气城市已切换到 ${city}`);
-  });
-
-  document.getElementById("nameSave").addEventListener("click", () => {
-    const name = document.getElementById("nameInput").value.trim();
-    if (!name) return;
-    state.name = name.slice(0, 16);
-    save();
-    tick();
-    menuDlg.close();
-    toast("称呼已更新");
-  });
-  document.getElementById("menuClose").addEventListener("click", () => menuDlg.close());
-
-  /* ── context menu ────────────────────────────────────── */
-  const ctxMenu = document.getElementById("ctxMenu");
-  let ctxTarget = null;
-  function hideCtx() {
-    ctxMenu.classList.add("hidden");
-    ctxTarget = null;
-  }
-  function showCtx(x, y, catId, siteId) {
-    const cat = state.categories.find((c) => c.id === catId);
-    const site = cat && cat.items.find((i) => i.id === siteId);
-    if (!site) return;
-    ctxTarget = { catId, siteId };
-    ctxMenu.innerHTML = `
-      <button data-ctx="open">打开链接</button>
-      <button data-ctx="edit">编辑</button>
-      <button data-ctx="pin">${site.pinned ? "取消置顶" : "置顶"}</button>
-      <button data-ctx="copy">复制链接</button>
-      <div class="sep"></div>
-      <button data-ctx="del" class="danger">删除</button>`;
-    ctxMenu.classList.remove("hidden");
-    const rect = ctxMenu.getBoundingClientRect();
-    ctxMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8)) + "px";
-    ctxMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8)) + "px";
-  }
-  document.addEventListener("contextmenu", (e) => {
-    const row = e.target.closest(".site");
-    if (!row) return;
-    e.preventDefault();
-    showCtx(e.clientX, e.clientY, row.dataset.cat, row.dataset.id);
-  });
-  ctxMenu.addEventListener("click", async (e) => {
-    const btn = e.target.closest("[data-ctx]");
-    if (!btn || !ctxTarget) return;
-    const { catId, siteId } = ctxTarget;
-    const cat = state.categories.find((c) => c.id === catId);
-    const site = cat && cat.items.find((i) => i.id === siteId);
-    const act = btn.dataset.ctx;
-    hideCtx();
-    if (!cat || !site) return;
-    if (act === "open") {
-      recordHit(site.url);
-      window.open(site.url, "_blank", "noopener");
-    } else if (act === "edit") {
-      openSiteDialog(catId, site);
-    } else if (act === "pin") {
-      site.pinned = !site.pinned;
-      cat.items = [...cat.items.filter((i) => i.pinned), ...cat.items.filter((i) => !i.pinned)];
-      renderCategories();
-      save();
-      toast(site.pinned ? "已置顶" : "已取消置顶");
-    } else if (act === "copy") {
-      const ok = await copyText(site.url);
-      toast(ok ? "已复制链接" : "复制失败");
-    } else if (act === "del") {
-      cat.items = cat.items.filter((i) => i.id !== siteId);
-      renderCategories();
-      renderRecent();
-      save();
-      toast("已删除");
-    }
-  });
-  document.addEventListener("click", (e) => { if (!e.target.closest("#ctxMenu")) hideCtx(); });
-  document.addEventListener("scroll", hideCtx, true);
-
-  /* ── appearance settings ─────────────────────────────── */
-  function renderAccentRow(row) {
-    const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-    row.innerHTML = ACCENT_IDS.map((id) => {
-      const a = ACCENTS[id];
-      return `<button class="accent-dot${state.accent === id ? " on" : ""}" data-accent="${id}" title="${esc(a.name)}" style="background:${a[theme]}"></button>`;
-    }).join("");
-  }
-  document.getElementById("accentRow").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-accent]");
-    if (!btn) return;
-    state.accent = btn.dataset.accent;
-    applyAccent();
-    renderAccentRow(document.getElementById("accentRow"));
-    save();
-  });
-  function renderDensitySeg() {
-    document.querySelectorAll("#densitySeg button").forEach((b) => b.classList.toggle("on", b.dataset.density === state.density));
-  }
-  document.getElementById("densitySeg").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-density]");
-    if (!btn) return;
-    state.density = btn.dataset.density;
-    applyDensity();
-    renderDensitySeg();
-    save();
-  });
-  function renderWallpaperSeg() {
-    document.querySelectorAll("#wallpaperSeg button").forEach((b) => b.classList.toggle("on", b.dataset.wp === (state.wallpaper || "aurora")));
-    document.getElementById("wpUrlRow").classList.toggle("hidden", state.wallpaper !== "custom");
-  }
-  document.getElementById("wallpaperSeg").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-wp]");
-    if (!btn) return;
-    state.wallpaper = btn.dataset.wp;
-    applyWallpaper();
-    renderWallpaperSeg();
-    save();
-  });
-  document.getElementById("wpUrlSave").addEventListener("click", () => {
-    const v = document.getElementById("wpUrlInput").value.trim();
-    if (!v) { toast("请输入图片地址"); return; }
-    state.wallpaperUrl = v;
-    state.wallpaper = "custom";
-    applyWallpaper();
-    renderWallpaperSeg();
-    save();
-    toast("壁纸已应用");
-  });
-
-  /* ── pomodoro ────────────────────────────────────────── */
+  /* ══════════ pomodoro ══════════ */
   const pomo = { mode: "focus", total: 25 * 60, left: 25 * 60, running: false, timer: null };
   function renderPomo() {
-    const mm = String(Math.floor(pomo.left / 60)).padStart(2, "0");
-    const ss = String(pomo.left % 60).padStart(2, "0");
-    document.getElementById("pomoTime").textContent = `${mm}:${ss}`;
-    document.getElementById("pomoMode").textContent = pomo.mode === "focus" ? "专注 25 分钟" : "休息 5 分钟";
-    document.getElementById("pomoBar").style.width = `${Math.round(((pomo.total - pomo.left) / pomo.total) * 100)}%`;
-    document.getElementById("pomoToggle").textContent = pomo.running ? "暂停" : pomo.left < pomo.total ? "继续" : "开始";
-    document.getElementById("pomoSwitch").textContent = pomo.mode === "focus" ? "休息 5 分钟" : "开始专注";
-    document.getElementById("pomoCard").classList.toggle("running", pomo.running);
+    const time = $("pomoTime");
+    if (!time) return;
+    time.textContent = `${String(Math.floor(pomo.left / 60)).padStart(2, "0")}:${String(pomo.left % 60).padStart(2, "0")}`;
+    const mode = $("pomoMode");
+    if (mode) mode.textContent = pomo.mode === "focus" ? "专注 25 分钟" : "休息 5 分钟";
+    const bar = $("pomoBar");
+    if (bar) bar.style.width = `${Math.round(((pomo.total - pomo.left) / pomo.total) * 100)}%`;
+    const toggle = $("pomoToggle");
+    if (toggle) toggle.textContent = pomo.running ? "暂停" : pomo.left < pomo.total ? "继续" : "开始";
+    const sw = $("pomoSwitch");
+    if (sw) sw.textContent = pomo.mode === "focus" ? "休息 5 分钟" : "开始专注";
+    const card = $("pomoCard");
+    if (card) card.classList.toggle("running", pomo.running);
   }
   function pomoStop() {
     clearInterval(pomo.timer);
@@ -1324,11 +1332,7 @@
     } catch { /* ignore */ }
   }
   function togglePomodoro() {
-    if (pomo.running) {
-      pomoStop();
-      renderPomo();
-      return;
-    }
+    if (pomo.running) { pomoStop(); renderPomo(); return; }
     if (pomo.left <= 0) pomo.left = pomo.total;
     pomo.running = true;
     pomo.timer = setInterval(() => {
@@ -1343,11 +1347,7 @@
     }, 1000);
     renderPomo();
   }
-  function resetPomodoro() {
-    pomoStop();
-    pomo.left = pomo.total;
-    renderPomo();
-  }
+  function resetPomodoro() { pomoStop(); pomo.left = pomo.total; renderPomo(); }
   function switchPomodoro() {
     pomoStop();
     pomo.mode = pomo.mode === "focus" ? "break" : "focus";
@@ -1355,22 +1355,19 @@
     pomo.left = pomo.total;
     renderPomo();
   }
-  document.getElementById("pomoToggle").addEventListener("click", togglePomodoro);
-  document.getElementById("pomoReset").addEventListener("click", resetPomodoro);
-  document.getElementById("pomoSwitch").addEventListener("click", switchPomodoro);
-  renderPomo();
 
-  /* ── toolbox ─────────────────────────────────────────── */
-  const toolTabs = document.getElementById("toolTabs");
-  toolTabs.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-tool]");
-    if (!btn) return;
-    toolTabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === btn));
-    document.querySelectorAll(".tool-pane").forEach((p) => p.classList.toggle("hidden", p.dataset.pane !== btn.dataset.tool));
-  });
+  /* ══════════ toolbox ══════════ */
+  function toolTab(tool) {
+    const tabs = $("toolTabs");
+    if (!tabs) return;
+    tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tool === tool));
+    viewEl.querySelectorAll(".tool-pane").forEach((p) => p.classList.toggle("hidden", p.dataset.pane !== tool));
+  }
   function calcEval() {
-    const raw = document.getElementById("calcInput").value.trim();
-    const out = document.getElementById("calcResult");
+    const input = $("calcInput");
+    const out = $("calcResult");
+    if (!input || !out) return;
+    const raw = input.value.trim();
     if (!raw) { out.textContent = "= 0"; return; }
     const expr = raw.replace(/[×xX]/g, "*").replace(/÷/g, "/").replace(/\^/g, "**").replace(/，/g, ",");
     if (!/^[0-9+\-*/().,%\s]+$/.test(expr)) { out.textContent = "不支持的表达式"; return; }
@@ -1382,56 +1379,12 @@
       out.textContent = "算式有误";
     }
   }
-  document.getElementById("calcInput").addEventListener("input", calcEval);
-  document.getElementById("calcInput").addEventListener("keydown", (e) => { if (e.key === "Enter") calcEval(); });
-  document.getElementById("jsonFormat").addEventListener("click", () => {
-    const el = document.getElementById("jsonInput");
-    const msg = document.getElementById("jsonMsg");
-    try { el.value = JSON.stringify(JSON.parse(el.value), null, 2); msg.textContent = "已格式化"; msg.className = "tool-msg ok"; }
-    catch { msg.textContent = "JSON 无效"; msg.className = "tool-msg err"; }
-  });
-  document.getElementById("jsonMinify").addEventListener("click", () => {
-    const el = document.getElementById("jsonInput");
-    const msg = document.getElementById("jsonMsg");
-    try { el.value = JSON.stringify(JSON.parse(el.value)); msg.textContent = "已压缩"; msg.className = "tool-msg ok"; }
-    catch { msg.textContent = "JSON 无效"; msg.className = "tool-msg err"; }
-  });
-  document.getElementById("jsonCopy").addEventListener("click", async () => {
-    const ok = await copyText(document.getElementById("jsonInput").value);
-    const msg = document.getElementById("jsonMsg");
-    msg.textContent = ok ? "已复制" : "复制失败";
-    msg.className = "tool-msg " + (ok ? "ok" : "err");
-  });
-  document.getElementById("b64Encode").addEventListener("click", () => {
-    const el = document.getElementById("b64Input");
-    const msg = document.getElementById("b64Msg");
-    try { el.value = b64Encode(el.value); msg.textContent = "已编码"; msg.className = "tool-msg ok"; }
-    catch { msg.textContent = "编码失败"; msg.className = "tool-msg err"; }
-  });
-  document.getElementById("b64Decode").addEventListener("click", () => {
-    const el = document.getElementById("b64Input");
-    const msg = document.getElementById("b64Msg");
-    try { el.value = b64Decode(el.value); msg.textContent = "已解码"; msg.className = "tool-msg ok"; }
-    catch { msg.textContent = "不是有效的 Base64"; msg.className = "tool-msg err"; }
-  });
-  document.getElementById("b64Copy").addEventListener("click", async () => {
-    const ok = await copyText(document.getElementById("b64Input").value);
-    const msg = document.getElementById("b64Msg");
-    msg.textContent = ok ? "已复制" : "复制失败";
-    msg.className = "tool-msg " + (ok ? "ok" : "err");
-  });
-  function fmtDateTime(ms) {
-    const d = new Date(ms);
-    const p = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-  }
   function tsConvert() {
-    const raw = document.getElementById("tsInput").value.trim();
-    const out = document.getElementById("tsResult");
-    if (!raw) {
-      out.textContent = `${fmtDateTime(Date.now())}  ·  ${Math.floor(Date.now() / 1000)}`;
-      return;
-    }
+    const input = $("tsInput");
+    const out = $("tsResult");
+    if (!input || !out) return;
+    const raw = input.value.trim();
+    if (!raw) { out.textContent = `${fmtDateTime(Date.now())}  ·  ${Math.floor(Date.now() / 1000)}`; return; }
     let ms = NaN;
     if (/^\d{10}$/.test(raw)) ms = Number(raw) * 1000;
     else if (/^\d{13}$/.test(raw)) ms = Number(raw);
@@ -1439,59 +1392,653 @@
     if (!isFinite(ms)) { out.textContent = "无法识别的时间格式"; return; }
     out.textContent = `${fmtDateTime(ms)}  ·  ${Math.floor(ms / 1000)}`;
   }
-  document.getElementById("tsConvert").addEventListener("click", tsConvert);
-  document.getElementById("tsInput").addEventListener("keydown", (e) => { if (e.key === "Enter") tsConvert(); });
 
-  /* ── currency ────────────────────────────────────────── */
-  const FX_KEY = "bento-fx-v1";
-  async function loadFx(force) {
-    const body = document.getElementById("fxBody");
-    if (!force) {
-      try {
-        const cached = JSON.parse(store.getItem(FX_KEY) || "null");
-        if (cached && Date.now() - cached.at < 60 * 60 * 1000) { paintFx(cached.rates); return; }
-      } catch { /* ignore */ }
+  /* ══════════ dialogs / CRUD ══════════ */
+  const siteDlg = $("siteDlg");
+  const catDlg = $("catDlg");
+  const menuDlg = $("menuDlg");
+  let editingSite = null;
+  let editingCat = null;
+  function fillCategorySelect(selected) {
+    const sel = $("fCat");
+    sel.innerHTML = state.categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+    if (selected) sel.value = selected;
+  }
+  function openSiteDialog(catId, site) {
+    editingSite = site ? { catId, siteId: site.id } : null;
+    $("siteDlgTitle").textContent = site ? "编辑网站" : "添加网站";
+    $("fTitle").value = site ? site.title : "";
+    $("fUrl").value = site ? site.url : "";
+    fillCategorySelect(catId || (state.categories[0] || {}).id);
+    siteDlg.showModal();
+    setTimeout(() => $("fTitle").focus(), 30);
+  }
+  $("siteForm").addEventListener("submit", (e) => {
+    if (e.submitter && e.submitter.value === "cancel") return;
+    e.preventDefault();
+    const title = $("fTitle").value.trim();
+    const url = safeUrl($("fUrl").value);
+    const catId = $("fCat").value;
+    if (!title) { toast("请填写名称"); return; }
+    if (!url) { toast("网址格式不正确"); return; }
+    const cat = state.categories.find((c) => c.id === catId);
+    if (!cat) return;
+    const isOwn = (c, i) => editingSite && c.id === editingSite.catId && i.id === editingSite.siteId;
+    const dupCat = state.categories.find((c) => c.items.some((i) => normKey(i.url) === normKey(url) && !isOwn(c, i)));
+    if (dupCat && !confirm(`链接已存在于「${dupCat.name}」，仍要保存？`)) return;
+    if (editingSite) {
+      const from = state.categories.find((c) => c.id === editingSite.catId);
+      const site = from && from.items.find((i) => i.id === editingSite.siteId);
+      if (site) {
+        site.title = title;
+        site.url = url;
+        if (from.id !== catId) {
+          from.items = from.items.filter((i) => i.id !== site.id);
+          cat.items.push(site);
+        }
+      }
+    } else {
+      cat.items.push({ id: uid(), title, url, pinned: false });
     }
+    siteDlg.close();
+    rerender();
+    save();
+    toast(editingSite ? "已保存" : "已添加");
+  });
+  $("fetchTitleBtn").addEventListener("click", async () => {
+    const url = safeUrl($("fUrl").value);
+    const btn = $("fetchTitleBtn");
+    if (!url) { toast("先填写正确的网址"); return; }
+    btn.disabled = true;
+    btn.textContent = "获取中…";
     try {
-      const res = await fetchTimeout("https://open.er-api.com/v6/latest/USD", {}, 12000);
+      const res = await fetchTimeout(`https://api.microlink.io/?url=${encodeURIComponent(url)}`, { headers: { Accept: "application/json" } }, 9000);
       const j = await res.json();
-      if (!j || !j.rates || !j.rates.CNY) throw new Error("bad");
-      const rates = { CNY: j.rates.CNY, EUR: j.rates.EUR, JPY: j.rates.JPY, HKD: j.rates.HKD };
-      try { store.setItem(FX_KEY, JSON.stringify({ at: Date.now(), rates })); } catch { /* ignore */ }
-      paintFx(rates);
+      const t = j && j.data && j.data.title;
+      if (!t) throw new Error("no title");
+      $("fTitle").value = String(t).slice(0, 60);
+      toast("已获取标题");
     } catch {
-      body.innerHTML = '<div class="empty-note">汇率加载失败，<button id="fxRetry" style="color:var(--accent)">重试</button></div>';
-      const retry = document.getElementById("fxRetry");
-      if (retry) retry.addEventListener("click", () => loadFx(true));
+      $("fTitle").value = $("fTitle").value.trim() || hostOf(url);
+      toast("获取失败，已用域名代替");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "抓标题";
     }
+  });
+  function openCatDialog(cat) {
+    editingCat = cat ? cat.id : null;
+    $("catDlgTitle").textContent = cat ? "编辑分类" : "新建分类";
+    $("fCatName").value = cat ? cat.name : "";
+    $("catDeleteBtn").style.display = cat ? "" : "none";
+    catDlg.showModal();
+    setTimeout(() => $("fCatName").focus(), 30);
   }
-  function paintFx(r) {
-    const cny = r.CNY;
-    const rows = [
-      ["1 USD", `¥${cny.toFixed(3)}`],
-      ["1 EUR", `¥${(cny / r.EUR).toFixed(3)}`],
-      ["100 JPY", `¥${((cny / r.JPY) * 100).toFixed(2)}`],
-      ["1 HKD", `¥${(cny / r.HKD).toFixed(3)}`],
-    ];
-    document.getElementById("fxBody").innerHTML = rows
-      .map(([cur, val]) => `<div class="fx-row"><span class="cur">${cur}</span><span class="val">${val}</span></div>`)
-      .join("");
-  }
-  document.getElementById("fxRefresh").addEventListener("click", () => loadFx(true));
+  $("catForm").addEventListener("submit", (e) => {
+    if (e.submitter && e.submitter.value === "cancel") return;
+    e.preventDefault();
+    const name = $("fCatName").value.trim();
+    if (!name) { toast("请填写分类名称"); return; }
+    if (editingCat) {
+      const cat = state.categories.find((c) => c.id === editingCat);
+      if (cat) cat.name = name;
+    } else {
+      state.categories.push({ id: uid(), name, items: [] });
+    }
+    catDlg.close();
+    rerender();
+    save();
+  });
+  $("catDeleteBtn").addEventListener("click", () => {
+    const cat = state.categories.find((c) => c.id === editingCat);
+    if (!cat) return;
+    if (!confirm(`删除分类「${cat.name}」及其中的 ${cat.items.length} 个网站？`)) return;
+    state.categories = state.categories.filter((c) => c.id !== cat.id);
+    if (view.type === "category" && view.catId === cat.id) view = { type: "home" };
+    catDlg.close();
+    rerender();
+    save();
+    toast("分类已删除");
+  });
 
-  /* ── GitHub sync ─────────────────────────────────────── */
+  /* ══════════ edit mode ══════════ */
+  function setEditing(on) {
+    editing = !!on;
+    document.body.classList.toggle("editing", editing);
+    $("editBtn").classList.toggle("on", editing);
+    $("addCatBtn").classList.toggle("hidden", !editing);
+    renderView();
+  }
+
+  /* ══════════ context menu + long press ══════════ */
+  const ctxMenu = $("ctxMenu");
+  let ctxTarget = null;
+  function hideCtx() {
+    ctxMenu.classList.add("hidden");
+    ctxTarget = null;
+  }
+  function showCtx(x, y, catId, siteId) {
+    const cat = state.categories.find((c) => c.id === catId);
+    const site = cat && cat.items.find((i) => i.id === siteId);
+    if (!site) return;
+    ctxTarget = { catId, siteId };
+    ctxMenu.innerHTML = `
+      <button data-ctx="open">打开链接</button>
+      <button data-ctx="edit">编辑</button>
+      <button data-ctx="pin">${site.pinned ? "取消置顶" : "置顶"}</button>
+      <button data-ctx="copy">复制链接</button>
+      <div class="sep"></div>
+      <button data-ctx="del" class="danger">删除</button>`;
+    ctxMenu.classList.remove("hidden");
+    const rect = ctxMenu.getBoundingClientRect();
+    ctxMenu.style.left = Math.max(8, Math.min(x, innerWidth - rect.width - 8)) + "px";
+    ctxMenu.style.top = Math.max(8, Math.min(y, innerHeight - rect.height - 8)) + "px";
+  }
+  document.addEventListener("contextmenu", (e) => {
+    const el = e.target.closest(".tile, .freq-tile");
+    if (!el) return;
+    e.preventDefault();
+    showCtx(e.clientX, e.clientY, el.dataset.cat, el.dataset.id);
+  });
+  ctxMenu.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-ctx]");
+    if (!btn || !ctxTarget) return;
+    const { catId, siteId } = ctxTarget;
+    const cat = state.categories.find((c) => c.id === catId);
+    const site = cat && cat.items.find((i) => i.id === siteId);
+    const act = btn.dataset.ctx;
+    hideCtx();
+    if (!cat || !site) return;
+    if (act === "open") { recordHit(site.url); window.open(site.url, "_blank", "noopener"); }
+    else if (act === "edit") openSiteDialog(catId, site);
+    else if (act === "pin") {
+      site.pinned = !site.pinned;
+      cat.items = [...cat.items.filter((i) => i.pinned), ...cat.items.filter((i) => !i.pinned)];
+      renderView();
+      save();
+      toast(site.pinned ? "已置顶" : "已取消置顶");
+    } else if (act === "copy") {
+      const ok = await copyText(site.url);
+      toast(ok ? "已复制链接" : "复制失败");
+    } else if (act === "del") {
+      cat.items = cat.items.filter((i) => i.id !== siteId);
+      rerender();
+      save();
+      toast("已删除");
+    }
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#ctxMenu")) hideCtx(); });
+  document.addEventListener("scroll", hideCtx, true);
+
+  let lpTimer = null;
+  let lpStart = null;
+  document.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    const el = e.target.closest(".tile, .freq-tile");
+    if (!el) return;
+    lpStart = { x: e.clientX, y: e.clientY, el };
+    lpTimer = setTimeout(() => {
+      el.dataset.lp = "1";
+      showCtx(lpStart.x, lpStart.y, el.dataset.cat, el.dataset.id);
+      if (navigator.vibrate) navigator.vibrate(10);
+    }, 520);
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!lpTimer || !lpStart) return;
+    if (Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 10) {
+      clearTimeout(lpTimer);
+      lpTimer = null;
+    }
+  });
+  document.addEventListener("pointerup", () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } });
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest(".tile, .freq-tile");
+    if (el && el.dataset.lp === "1") {
+      e.preventDefault();
+      e.stopPropagation();
+      delete el.dataset.lp;
+    }
+  }, true);
+
+  /* ══════════ drag & drop ══════════ */
+  let dragSite = null;
+  let dragTodoId = null;
+  let tileDrop = null;
+  let sideDropCat = null;
+  let todoDropBefore = null;
+  function clearDragClasses() {
+    document.querySelectorAll(".dragging,.drop-before,.drop-after,.drop-target").forEach((el) => el.classList.remove("dragging", "drop-before", "drop-after", "drop-target"));
+  }
+  document.addEventListener("dragstart", (e) => {
+    const todo = e.target.closest(".todo-item");
+    if (todo) {
+      dragTodoId = todo.dataset.id;
+      todo.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", dragTodoId); } catch { /* ignore */ }
+      return;
+    }
+    const tile = e.target.closest(".tile");
+    if (!tile) return;
+    if (!editing) { e.preventDefault(); return; }
+    dragSite = { catId: tile.dataset.cat, siteId: tile.dataset.id };
+    tile.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", tile.dataset.id); } catch { /* ignore */ }
+  });
+  document.addEventListener("dragend", () => {
+    clearDragClasses();
+    dragSite = null;
+    dragTodoId = null;
+    tileDrop = null;
+    sideDropCat = null;
+    todoDropBefore = null;
+  });
+  document.addEventListener("dragover", (e) => {
+    if (dragTodoId) {
+      const list = e.target.closest("#todoList");
+      if (!list) return;
+      e.preventDefault();
+      todoDropBefore = null;
+      document.querySelectorAll(".todo-item.drop-before").forEach((el) => el.classList.remove("drop-before"));
+      const rows = [...list.querySelectorAll(".todo-item:not(.dragging)")];
+      const after = rows.find((r) => {
+        const b = r.getBoundingClientRect();
+        return e.clientY < b.top + b.height / 2;
+      });
+      if (after) { after.classList.add("drop-before"); todoDropBefore = after.dataset.id; }
+      return;
+    }
+    if (!dragSite) return;
+    const navItem = e.target.closest('.nav-item[data-view="category"]');
+    if (navItem && navItem.closest("#sideNav")) {
+      e.preventDefault();
+      document.querySelectorAll(".drop-target").forEach((el) => el.classList.remove("drop-target"));
+      if (navItem.dataset.cat !== dragSite.catId) navItem.classList.add("drop-target");
+      sideDropCat = navItem.dataset.cat;
+      return;
+    }
+    const grid = e.target.closest(".tile-grid");
+    if (!grid) return;
+    e.preventDefault();
+    document.querySelectorAll(".tile.drop-before,.tile.drop-after").forEach((el) => el.classList.remove("drop-before", "drop-after"));
+    sideDropCat = null;
+    const tiles = [...grid.querySelectorAll(".tile:not(.dragging)")];
+    let nearest = null;
+    let best = Infinity;
+    for (const t of tiles) {
+      const b = t.getBoundingClientRect();
+      const d = Math.hypot(e.clientX - (b.left + b.width / 2), e.clientY - (b.top + b.height / 2));
+      if (d < best) { best = d; nearest = t; }
+    }
+    if (!nearest) return;
+    const b = nearest.getBoundingClientRect();
+    const before = e.clientX < b.left + b.width / 2;
+    nearest.classList.add(before ? "drop-before" : "drop-after");
+    tileDrop = { catId: grid.dataset.cat, beforeId: before ? nearest.dataset.id : null, afterId: before ? null : nearest.dataset.id };
+  });
+  document.addEventListener("drop", (e) => {
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length) {
+      e.preventDefault();
+      const f = files[0];
+      if (/^image\//.test(f.type)) processWallpaperFile(f);
+      else f.text().then(importBookmarkText);
+      clearDragClasses();
+      dragSite = null;
+      dragTodoId = null;
+      return;
+    }
+    if (dragTodoId) {
+      if (!e.target.closest("#todoList")) return;
+      e.preventDefault();
+      const from = state.todos.findIndex((x) => x.id === dragTodoId);
+      if (from >= 0) {
+        const [item] = state.todos.splice(from, 1);
+        const at = todoDropBefore ? state.todos.findIndex((x) => x.id === todoDropBefore) : -1;
+        if (at < 0) state.todos.push(item);
+        else state.todos.splice(at, 0, item);
+      }
+      dragTodoId = null;
+      todoDropBefore = null;
+      clearDragClasses();
+      renderTodos();
+      save();
+      return;
+    }
+    if (!dragSite) return;
+    e.preventDefault();
+    const from = state.categories.find((c) => c.id === dragSite.catId);
+    if (!from) return;
+    const idx = from.items.findIndex((i) => i.id === dragSite.siteId);
+    if (idx < 0) return;
+    const [item] = from.items.splice(idx, 1);
+    let toCat = null;
+    let beforeId = null;
+    let afterId = null;
+    if (sideDropCat) {
+      toCat = state.categories.find((c) => c.id === sideDropCat);
+    } else if (tileDrop) {
+      toCat = state.categories.find((c) => c.id === tileDrop.catId);
+      beforeId = tileDrop.beforeId;
+      afterId = tileDrop.afterId;
+    }
+    if (!toCat) { from.items.splice(idx, 0, item); dragSite = null; clearDragClasses(); return; }
+    if (toCat.id === from.id) {
+      let at = -1;
+      if (beforeId) at = toCat.items.findIndex((i) => i.id === beforeId);
+      else if (afterId) { const ai = toCat.items.findIndex((i) => i.id === afterId); at = ai < 0 ? -1 : ai + 1; }
+      if (at < 0) toCat.items.push(item);
+      else toCat.items.splice(at, 0, item);
+    } else {
+      toCat.items.push(item);
+      toast(`已移动到「${toCat.name}」`);
+    }
+    dragSite = null;
+    tileDrop = null;
+    sideDropCat = null;
+    clearDragClasses();
+    rerender();
+    save();
+  });
+
+  /* ══════════ import / export ══════════ */
+  const RULES = [
+    ["pinia.vuejs.org", "前端 · 文档", "Pinia"], ["vuejs.org", "前端 · 文档", "Vue 3 文档"], ["element-plus.org", "前端 · 文档", "Element Plus"],
+    ["axios-http.cn", "前端 · 文档", "Axios 文档"], ["vitejs.dev", "前端 · 文档", "Vite 配置"], ["echarts.apache.org", "前端 · 文档", "ECharts"],
+    ["prazdevs.github.io", "前端 · 文档", "Pinia 持久化"], ["reactbits.dev", "前端 · 文档", "React Bits"],
+    ["mvnrepository.com", "后端 · 工具", "Maven 仓库"], ["github.com/alibaba", "后端 · 工具", "Spring Cloud Alibaba"], ["quanxiaoha.com", "后端 · 工具", "IDEA 激活教程"],
+    ["gitee.com", "后端 · 工具", "Gitee"], ["rust-lang.org", "后端 · 工具", "Rust 语言"], ["learn.microsoft.com", "后端 · 工具", "WSL 容器"],
+    ["1ms.run", "后端 · 工具", "毫秒镜像"], ["gh-proxy.com", "后端 · 工具", "GitHub 加速"], ["ollama.com", "后端 · 工具", "Ollama 设置"],
+    ["platform.deepseek.com", "AI 官方平台", "DeepSeek 开放平台"], ["api-docs.deepseek.com", "AI 官方平台", "DeepSeek API 文档"],
+    ["platform.openai.com", "AI 官方平台", "OpenAI 平台"], ["platform.xiaomimimo.com", "AI 官方平台", "小米 MiMo"],
+    ["platform.qianwenai.com", "AI 官方平台", "千问 AI 平台"], ["huggingface.co", "AI 官方平台", "Hugging Face"],
+    ["openrouter.ai", "API 聚合 · 中转", "OpenRouter"], ["cloud.siliconflow.cn", "API 聚合 · 中转", "硅基流动"], ["teamorouter.com", "API 聚合 · 中转", "TeamoRouter"],
+    ["teamorouter.cn", "API 聚合 · 中转", "TeamoRouter 控制台"], ["quickrouter.ai", "API 聚合 · 中转", "QuickRouter"], ["api.foo", "API 聚合 · 中转", "api.foo"],
+    ["modelgo.ai", "API 聚合 · 中转", "ModelGo"], ["tavily.com", "API 聚合 · 中转", "Tavily"], ["agnes-ai.com", "API 聚合 · 中转", "Agnes AI"],
+    ["chat.deepseek.com", "AI 对话", "DeepSeek 对话"], ["gemini.google.com", "AI 对话", "Gemini"], ["stepfun.com", "AI 对话", "阶跃星辰"],
+    ["qwen.ai", "AI 评测 · 资讯", "Qwen4-Max 发布"], ["modeldial.com", "AI 评测 · 资讯", "ModelDial 编程榜"], ["artificialanalysis.ai", "AI 评测 · 资讯", "AI 模型排行榜"],
+    ["aihot.news", "AI 评测 · 资讯", "AI HOT 资讯"], ["aigc.izzi.cn", "AI 评测 · 资讯", "AI 智能体榜"], ["openclaw.ai", "AI 评测 · 资讯", "OpenClaw 博客"],
+    ["pathunfold.com", "AI 评测 · 资讯", "用 AI 发电社群"], ["qoder.cn", "AI 编程", "Qoder 用量"], ["workbuddy.cn", "AI 编程", "WorkBuddy"],
+    ["codebuddy.cn", "AI 编程", "CodeBuddy"], ["commandcode.ai", "AI 编程", "Command Code 用量"], ["calicat.cn", "AI 编程", "Calicat"],
+    ["petdex.dev", "AI 编程", "Petdex"], ["ccswitch.io", "AI 编程", "CC Switch"], ["goal.rpcx.io", "AI 编程", "Goal Workflow"],
+    ["payprm.com", "AI 充值 · 会员", "PAYPRM 代充"], ["priceai.cc", "AI 充值 · 会员", "ChatGPT 代充比价"], ["shuita.xyz", "AI 充值 · 会员", "水獭拼车"],
+    ["haoyue.ai", "AI 充值 · 会员", "皓月 AI 充值"], ["shop.zynexus.top", "AI 充值 · 会员", "Zynexus 商城"], ["lanhuai.top", "AI 充值 · 会员", "蓝狐 AI 充值"],
+    ["zyycc.xyz", "AI 充值 · 会员", "AI 卡密商城"], ["16688.com.cn", "AI 充值 · 会员", "欧一 16688"], ["shenqi92.live", "AI 充值 · 会员", "Ultra 20X 拼车"],
+    ["nikoers.com", "AI 充值 · 会员", "NikoCard"], ["wzyp.cn/shop/TRA2MUHI", "AI 小店 · 账号", "链动小铺 · 商家店"], ["wzyp.cn/shop/NikoAI", "AI 小店 · 账号", "链动小铺 · NikoAI"],
+    ["wzyp.cn", "AI 小店 · 账号", "链动小铺"], ["zzaibox.cn/item/1039", "AI 小店 · 账号", "Gemini Pro 代开通"], ["zzaibox.cn", "AI 小店 · 账号", "赵赵 AI 小窝"],
+    ["smsbee.cc", "AI 小店 · 账号", "AI 登录自助"], ["code.shoestravel.xin", "AI 小店 · 账号", "TravelToken 密钥"], ["batch.1key.me", "AI 小店 · 账号", "1key 批量注册"],
+    ["yuncping.com", "机场 · 代理", "机场排行"], ["ipfoxy.net", "机场 · 代理", "IPFoxy"], ["andycloud.cc", "机场 · 代理", "AnDy Cloud"],
+    ["huarun.win", "机场 · 代理", "华润 · 代理商店"], ["thordata.com", "机场 · 代理", "Thordata 代理"], ["yiduocloud.com", "机场 · 代理", "一朵云"],
+    ["xn--4kqk567ddjrx7n.com", "机场 · 代理", "二猫云机场"], ["paofu.cloud", "机场 · 代理", "泡芙云"], ["xn--mes358aby2apfg.com", "机场 · 代理", "赔钱机场"],
+    ["ip.net.coffee", "网络 · 云服务", "IP 查询"], ["tailscale.com", "网络 · 云服务", "Tailscale"], ["ippure.com", "网络 · 云服务", "IPPure 检测"],
+    ["speedtest.net", "网络 · 云服务", "Speedtest"], ["ecs.console.aliyun.com", "网络 · 云服务", "阿里云 ECS"], ["autodl.com", "网络 · 云服务", "AutoDL 算力"],
+    ["botcf.com", "网络 · 云服务", "Bot Compute Fabric"], ["weread.qq.com", "学习", "微信读书"], ["leonwang.cc", "学习", "雅思核心词汇"],
+    ["ai.codenice.cn", "学习", "青戈 AI 小栈"], ["deeplearning.ai", "学习", "MCP 课程"], ["my.feishu.cn", "学习", "DeepSeek 接入 QQ"],
+    ["linux.do", "学习", "LINUX DO"], ["podcasts.apple.com", "影音", "Apple 播客"], ["youtube.com", "影音", "YouTube"],
+    ["kanju3.ai", "影音", "看剧 AI"], ["bilibili.com/video", "影音", "B站 · Agent 技术演进"], ["bilibili.com/opus", "影音", "B站 · AI 学习路线"],
+    ["pixso.cn", "设计", "Pixso"], ["stitch.withgoogle.com/projects", "设计", "Stitch 项目"], ["stitch.withgoogle.com", "设计", "Stitch"],
+    ["mail.google.com", "常用", "Gmail"], ["mp.weixin.qq.com", "常用", "微信小程序后台"],
+  ];
+  function ruleFor(url) {
+    try {
+      const u = new URL(url);
+      const target = (u.hostname + u.pathname).toLowerCase();
+      const hit = RULES.find(([needle]) => target.includes(needle.toLowerCase()));
+      return hit ? { category: hit[1], title: hit[2] } : null;
+    } catch { return null; }
+  }
+  function folderNameFor(dl) {
+    const prev = dl.previousElementSibling;
+    if (prev) {
+      if (prev.tagName === "H3") return prev.textContent.trim();
+      if (prev.tagName === "DT") {
+        const h = prev.querySelector(":scope > H3");
+        if (h) return h.textContent.trim();
+      }
+    }
+    if (dl.parentElement && dl.parentElement.tagName === "DT") {
+      const h = dl.parentElement.querySelector(":scope > H3");
+      if (h) return h.textContent.trim();
+    }
+    return "";
+  }
+  function parseChromeJSON(data) {
+    const items = [];
+    const walk = (node, folder) => {
+      for (const c of node.children || []) {
+        if (c.type === "folder") walk(c, c.name || folder);
+        else if (c.type === "url" && c.url) items.push({ title: c.name || hostOf(c.url), url: c.url, folder: folder || "" });
+      }
+    };
+    const roots = data && data.roots;
+    if (!roots) return items;
+    for (const key of Object.keys(roots)) {
+      const root = roots[key];
+      if (root && Array.isArray(root.children)) walk({ children: root.children }, "");
+    }
+    return items;
+  }
+  function mergeBookmarks(items) {
+    const existing = new Set();
+    for (const c of state.categories) for (const i of c.items) existing.add(normKey(i.url));
+    let added = 0;
+    let dup = 0;
+    let skipped = 0;
+    const created = new Map();
+    for (const raw of items) {
+      const url = safeUrl(raw.url);
+      if (!url) { skipped++; continue; }
+      const k = normKey(url);
+      if (existing.has(k)) { dup++; continue; }
+      existing.add(k);
+      const rule = ruleFor(url);
+      let catName = raw.folder || "";
+      let title = String(raw.title || hostOf(url)).slice(0, 80);
+      if (!catName && rule) { catName = rule.category; title = rule.title; }
+      if (!catName) catName = "导入";
+      catName = catName.slice(0, 20);
+      let cat = state.categories.find((c) => c.name.toLowerCase() === catName.toLowerCase());
+      if (!cat) {
+        cat = created.get(catName);
+        if (!cat) {
+          cat = { id: uid(), name: catName, items: [] };
+          state.categories.push(cat);
+          created.set(catName, cat);
+        }
+      }
+      cat.items.push({ id: uid(), title, url, pinned: false });
+      added++;
+    }
+    if (added) { rerender(); save(); }
+    toast(`导入完成：新增 ${added} 个网站${dup ? `，跳过 ${dup} 个重复` : ""}${skipped ? `，忽略 ${skipped} 个无效链接` : ""}`);
+  }
+  function importBookmarkText(text) {
+    const trimmed = String(text || "").trim();
+    if (!trimmed) { toast("文件是空的"); return; }
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        const data = JSON.parse(trimmed);
+        const items = parseChromeJSON(data);
+        if (!items.length) { toast("没有找到书签"); return; }
+        mergeBookmarks(items);
+        return;
+      } catch { /* fall through to html */ }
+    }
+    const doc = new DOMParser().parseFromString(trimmed, "text/html");
+    const anchors = [...doc.querySelectorAll("a[href]")];
+    if (!anchors.length) { toast("没有找到书签"); return; }
+    const items = [];
+    for (const a of anchors) {
+      const path = [];
+      let el = a;
+      while (el) {
+        if (el.tagName === "DL") {
+          const name = folderNameFor(el);
+          if (name) path.unshift(name);
+        }
+        el = el.parentElement;
+      }
+      const clean = path.filter((p) => !/^(书签栏|Bookmarks bar|Bookmarks Toolbar|其他书签|Other bookmarks|收藏夹栏|收藏夹)$/i.test(p));
+      items.push({ title: (a.textContent || "").trim(), url: a.getAttribute("href"), folder: clean[clean.length - 1] || "" });
+    }
+    mergeBookmarks(items);
+  }
+  $("bmFile").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const text = await file.text();
+    if (menuDlg.open) menuDlg.close();
+    importBookmarkText(text);
+  });
+
+  function exportData() {
+    const payload = { ...state, exportedAt: new Date().toISOString() };
+    download(`bento-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2));
+    toast("已导出 JSON 备份");
+  }
+  $("exportBtn").addEventListener("click", exportData);
+  $("importJsonBtn").addEventListener("click", () => $("jsonFile").click());
+  $("jsonFile").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!confirm("导入会替换当前所有数据，确定继续？")) return;
+    try {
+      const data = JSON.parse(await file.text());
+      state = normalizeState(data);
+      refreshAll();
+      save();
+      menuDlg.close();
+      toast("已导入备份");
+    } catch {
+      toast("文件不是有效的备份");
+    }
+  });
+  $("resetBtn").addEventListener("click", () => {
+    if (!confirm("确定清空所有收藏、待办和便签？此操作不可撤销。")) return;
+    store.removeItem(KEY);
+    state = normalizeState(SEED);
+    refreshAll();
+    save();
+    menuDlg.close();
+    toast("已恢复初始数据");
+  });
+
+  /* ══════════ settings / appearance / sync ══════════ */
   const SYNC_TOKEN_KEY = "bento-sync-token";
   function syncMsg(text, cls) {
-    const el = document.getElementById("syncMsg");
+    const el = $("syncMsg");
     el.textContent = text || "";
     el.className = "tool-msg" + (cls ? " " + cls : "");
   }
+  function renderAccentRow(row) {
+    const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    row.innerHTML = ACCENT_IDS.map((id) => {
+      const a = ACCENTS[id];
+      return `<button class="accent-dot${state.accent === id ? " on" : ""}" data-accent="${id}" title="${esc(a.name)}" style="background:${a[theme]}"></button>`;
+    }).join("");
+  }
+  function updateSeg(seg) {
+    if (!seg) return;
+    const btn = seg.querySelector("button.on");
+    if (!btn) return;
+    seg.style.setProperty("--seg-x", btn.offsetLeft + "px");
+    seg.style.setProperty("--seg-w", btn.offsetWidth + "px");
+  }
+  function updateAllSegs() {
+    updateSeg($("densitySeg"));
+    updateSeg($("wallpaperSeg"));
+  }
+  window.addEventListener("resize", updateAllSegs);
+  function renderDensitySeg() {
+    const seg = $("densitySeg");
+    if (!seg) return;
+    seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.density === state.density));
+    updateSeg(seg);
+  }
+  function renderWallpaperSeg() {
+    const seg = $("wallpaperSeg");
+    if (!seg) return;
+    seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.wp === (state.wallpaper || "aurora")));
+    const row = $("wpCustomRow");
+    if (row) row.classList.toggle("hidden", state.wallpaper !== "custom");
+    const msg = $("wpLocalMsg");
+    if (msg) msg.textContent = state.wallpaperLocal && localWallpaper ? "已使用本地图片 · 可拖入新图替换" : "也可以把图片直接拖到窗口里";
+    updateSeg(seg);
+  }
+  $("accentRow").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-accent]");
+    if (!btn) return;
+    state.accent = btn.dataset.accent;
+    applyAccent();
+    renderAccentRow($("accentRow"));
+    save();
+  });
+  $("densitySeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-density]");
+    if (!btn) return;
+    state.density = btn.dataset.density;
+    applyDensity();
+    renderDensitySeg();
+    save();
+  });
+  $("wallpaperSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-wp]");
+    if (!btn) return;
+    state.wallpaper = btn.dataset.wp;
+    applyWallpaper();
+    renderWallpaperSeg();
+    save();
+  });
+  $("wpLocalBtn").addEventListener("click", () => $("wpFile").click());
+  $("wpFile").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (f) processWallpaperFile(f);
+  });
+  $("wpUrlSave").addEventListener("click", () => {
+    const v = safeUrl($("wpUrlInput").value);
+    if (!v) { toast("图片地址不正确"); return; }
+    state.wallpaperUrl = v;
+    state.wallpaperLocal = false;
+    state.wallpaper = "custom";
+    applyWallpaper();
+    renderWallpaperSeg();
+    save();
+    toast("壁纸已应用");
+  });
+  $("nameSave").addEventListener("click", () => {
+    const name = $("nameInput").value.trim();
+    if (!name) return;
+    state.name = name.slice(0, 16);
+    save();
+    tick();
+    renderSidebar();
+    menuDlg.close();
+    toast("称呼已更新");
+  });
+  $("citySave").addEventListener("click", () => {
+    const city = $("cityInput").value.trim();
+    if (!city) return;
+    state.city = city;
+    weatherData = null;
+    weatherError = false;
+    save();
+    loadWeather(true);
+    renderView();
+    menuDlg.close();
+    toast(`天气城市已切换到 ${city}`);
+  });
+  $("menuClose").addEventListener("click", () => menuDlg.close());
+
   function syncFields() {
     return {
-      repo: document.getElementById("syncRepo").value.trim() || state.sync.repo,
-      branch: document.getElementById("syncBranch").value.trim() || state.sync.branch || "main",
-      path: document.getElementById("syncPath").value.trim().replace(/^\/+/, "") || state.sync.path || "bento-data.json",
-      token: document.getElementById("syncToken").value.trim(),
+      repo: $("syncRepo").value.trim() || state.sync.repo,
+      branch: $("syncBranch").value.trim() || state.sync.branch || "main",
+      path: $("syncPath").value.trim().replace(/^\/+/, "") || state.sync.path || "bento-data.json",
+      token: $("syncToken").value.trim(),
     };
   }
   function saveSyncFields() {
@@ -1515,24 +2062,12 @@
       const api = `https://api.github.com/repos/${f.repo}/contents/${encodeURIComponent(f.path).replace(/%2F/g, "/")}`;
       let sha;
       const getRes = await fetch(`${api}?ref=${encodeURIComponent(f.branch)}`, { headers: syncHeaders(f.token) });
-      if (getRes.ok) {
-        const cur = await getRes.json();
-        sha = cur.sha;
-      } else if (getRes.status !== 404) {
-        throw new Error((await getRes.json()).message || "读取失败");
-      }
+      if (getRes.ok) { const cur = await getRes.json(); sha = cur.sha; }
+      else if (getRes.status !== 404) throw new Error((await getRes.json()).message || "读取失败");
       const payload = { ...state, exportedAt: new Date().toISOString() };
-      const body = {
-        message: `chore: sync bento data ${new Date().toISOString().slice(0, 16)}`,
-        content: b64Encode(JSON.stringify(payload, null, 2)),
-        branch: f.branch,
-      };
+      const body = { message: `chore: sync bento data ${new Date().toISOString().slice(0, 16)}`, content: b64Encode(JSON.stringify(payload, null, 2)), branch: f.branch };
       if (sha) body.sha = sha;
-      const putRes = await fetch(api, {
-        method: "PUT",
-        headers: { ...syncHeaders(f.token), "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+      const putRes = await fetch(api, { method: "PUT", headers: { ...syncHeaders(f.token), "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const putJson = await putRes.json();
       if (!putRes.ok) throw new Error(putJson.message || "上传失败");
       syncMsg("已上传 " + new Date().toLocaleTimeString(), "ok");
@@ -1541,7 +2076,6 @@
       syncMsg(err.message || "上传失败", "err");
     }
   }
-  document.getElementById("syncPush").addEventListener("click", syncPush);
   async function syncPull() {
     const f = syncFields();
     if (!f.repo) { syncMsg("需要仓库名", "err"); return; }
@@ -1564,9 +2098,9 @@
       syncMsg(err.message || "拉取失败", "err");
     }
   }
-  document.getElementById("syncPull").addEventListener("click", syncPull);
+  $("syncPush").addEventListener("click", syncPush);
+  $("syncPull").addEventListener("click", syncPull);
 
-  /* ── reimport preset / refresh ───────────────────────── */
   function reloadPreset() {
     const preset = window.BENTO_PRESET;
     if (!preset || !Array.isArray(preset.categories)) { toast("没有找到预置书签"); return; }
@@ -1576,128 +2110,113 @@
     for (const pc of preset.categories) {
       if (!pc || !Array.isArray(pc.items)) continue;
       let cat = state.categories.find((c) => c.id === pc.id || c.name === pc.name);
-      if (!cat) {
-        cat = { id: pc.id || uid(), name: String(pc.name || "未分类").slice(0, 20), items: [] };
-        state.categories.push(cat);
-      }
+      if (!cat) { cat = { id: pc.id || uid(), name: String(pc.name || "未分类").slice(0, 20), items: [] }; state.categories.push(cat); }
       for (const raw of pc.items) {
         const url = safeUrl(raw && raw.url);
         if (!url || existingKeys.has(normKey(url))) continue;
         existingKeys.add(normKey(url));
-        cat.items.push({ id: raw.id || uid(), title: String(raw.title || hostOf(url)).slice(0, 80), url });
+        cat.items.push({ id: raw.id || uid(), title: String(raw.title || hostOf(url)).slice(0, 80), url, pinned: false });
         added++;
       }
     }
-    renderCategories();
+    rerender();
     save();
     toast(added ? `已新增 ${added} 个书签` : "没有新的书签需要导入");
   }
-  document.getElementById("reloadPresetBtn").addEventListener("click", () => {
-    menuDlg.close();
-    reloadPreset();
-  });
+  $("reloadPresetBtn").addEventListener("click", () => { menuDlg.close(); reloadPreset(); });
 
   function refreshAll() {
-    noteEl.value = state.note;
     applyTheme();
     applyDensity();
     applyWallpaper();
     renderEngine();
-    renderCategories();
-    renderTodos();
-    renderRecent();
-    loadWeather(false);
-    loadFx(false);
-    renderAccentRow(document.getElementById("accentRow"));
+    renderSidebar();
+    renderView();
+    $("nameInput").value = state.name;
+    $("cityInput").value = state.city;
+    $("syncRepo").value = state.sync.repo;
+    $("syncBranch").value = state.sync.branch;
+    $("syncPath").value = state.sync.path;
+    $("syncToken").value = store.getItem(SYNC_TOKEN_KEY) || "";
+    $("wpUrlInput").value = state.wallpaperUrl || "";
+    renderAccentRow($("accentRow"));
     renderDensitySeg();
     renderWallpaperSeg();
-    document.getElementById("syncRepo").value = state.sync.repo;
-    document.getElementById("syncBranch").value = state.sync.branch;
-    document.getElementById("syncPath").value = state.sync.path;
-    document.getElementById("syncToken").value = store.getItem(SYNC_TOKEN_KEY) || "";
   }
 
   function openMenu() {
-    document.getElementById("cityInput").value = state.city;
-    document.getElementById("nameInput").value = state.name;
-    document.getElementById("syncRepo").value = state.sync.repo;
-    document.getElementById("syncBranch").value = state.sync.branch;
-    document.getElementById("syncPath").value = state.sync.path;
-    document.getElementById("syncToken").value = store.getItem(SYNC_TOKEN_KEY) || "";
-    document.getElementById("wpUrlInput").value = state.wallpaperUrl || "";
-    renderAccentRow(document.getElementById("accentRow"));
+    $("cityInput").value = state.city;
+    $("nameInput").value = state.name;
+    $("syncRepo").value = state.sync.repo;
+    $("syncBranch").value = state.sync.branch;
+    $("syncPath").value = state.sync.path;
+    $("syncToken").value = store.getItem(SYNC_TOKEN_KEY) || "";
+    $("wpUrlInput").value = state.wallpaperUrl || "";
+    renderAccentRow($("accentRow"));
     renderDensitySeg();
     renderWallpaperSeg();
     syncMsg("");
     menuDlg.showModal();
+    requestAnimationFrame(updateAllSegs);
   }
-  document.getElementById("menuBtn").addEventListener("click", openMenu);
 
-  /* ── command palette ─────────────────────────────────── */
-  const cmdk = document.getElementById("cmdk");
-  const cmdkInput = document.getElementById("cmdkInput");
-  const cmdkList = document.getElementById("cmdkList");
+  /* ══════════ command palette ══════════ */
+  const cmdk = $("cmdk");
+  const cmdkInput = $("cmdkInput");
+  const cmdkList = $("cmdkList");
   let cmdkResults = [];
   let cmdkActive = 0;
-  const ACTION_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m8 9.5 2 2-2 2M12.5 13.5H16" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
+  const ACTION_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m8 9.5 2 2-2 2M12.5 13.5H16" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function actionList() {
     return [
-      { kind: "action", title: "切换深浅色", meta: "外观", run: toggleTheme },
+      { kind: "action", title: "打开首页", meta: "导航", run: () => go({ type: "home" }) },
+      { kind: "action", title: "打开全部网站", meta: "导航", run: () => go({ type: "all" }) },
+      { kind: "action", title: "打开待办", meta: "导航", run: () => go({ type: "todos" }) },
+      { kind: "action", title: "打开便签", meta: "导航", run: () => go({ type: "notes" }) },
+      { kind: "action", title: "打开专注计时", meta: "导航", run: () => go({ type: "pomodoro" }) },
+      { kind: "action", title: "打开工具箱", meta: "导航", run: () => go({ type: "toolbox" }) },
+      { kind: "action", title: "打开汇率", meta: "导航", run: () => go({ type: "fx" }) },
+      { kind: "action", title: "切换深浅色", meta: "外观", run: () => toggleTheme() },
       { kind: "action", title: "切换紧凑 / 舒适密度", meta: "外观", run: toggleDensity },
       { kind: "action", title: "切换背景", meta: "外观", run: cycleWallpaper },
-      { kind: "action", title: "切换编辑模式", meta: "操作", run: () => setEditing(!document.body.classList.contains("editing")) },
+      { kind: "action", title: "切换编辑模式", meta: "操作", run: () => setEditing(!editing) },
       { kind: "action", title: "添加网站", meta: "操作", run: () => openSiteDialog((state.categories[0] || {}).id, null) },
       { kind: "action", title: "新建分类", meta: "操作", run: () => openCatDialog(null) },
-      { kind: "action", title: "聚焦顶部搜索框", meta: "操作", run: () => searchInput.focus() },
-      { kind: "action", title: "导出 JSON 备份", meta: "数据", run: () => document.getElementById("exportBtn").click() },
-      { kind: "action", title: "导入书签 HTML", meta: "数据", run: () => document.getElementById("bmFile").click() },
+      { kind: "action", title: "导入浏览器书签", meta: "数据", run: () => $("bmFile").click() },
+      { kind: "action", title: "导出 JSON 备份", meta: "数据", run: exportData },
       { kind: "action", title: "重新导入书签预设", meta: "数据", run: reloadPreset },
       { kind: "action", title: "上传数据到 GitHub", meta: "同步", run: syncPush },
       { kind: "action", title: "从 GitHub 拉取数据", meta: "同步", run: syncPull },
-      { kind: "action", title: "开始 / 暂停专注计时", meta: "工具", run: togglePomodoro },
       { kind: "action", title: "刷新天气与汇率", meta: "工具", run: () => { loadWeather(true); loadFx(true); } },
       { kind: "action", title: "打开设置", meta: "操作", run: openMenu },
     ];
   }
   function renderCmdk(qRaw) {
     const q = qRaw.trim().toLowerCase();
-    const actions = actionList()
-      .filter((a) => !q || matchSite((a.title + " " + a.meta).toLowerCase(), q))
-      .slice(0, q ? 8 : 5);
+    const actions = actionList().filter((a) => !q || matchSite((a.title + " " + a.meta).toLowerCase(), q)).slice(0, q ? 8 : 6);
     const sites = allSites()
       .map((x) => ({
-        kind: "site",
-        title: x.site.title,
-        meta: x.cat,
-        url: x.site.url,
-        run: () => {
-          recordHit(x.site.url);
-          window.open(x.site.url, "_blank", "noopener");
-        },
+        kind: "site", title: x.site.title, meta: x.cat.name, url: x.site.url,
+        run: () => { recordHit(x.site.url); window.open(x.site.url, "_blank", "noopener"); },
       }))
       .filter((s) => !q || matchSite((s.title + " " + s.meta + " " + hostOf(s.url)).toLowerCase(), q))
       .slice(0, q ? 14 : 6);
-    if (q) {
-      sites.sort((a, b) => (a.title.toLowerCase().includes(q) ? 0 : 1) - (b.title.toLowerCase().includes(q) ? 0 : 1));
-    }
+    if (q) sites.sort((a, b) => (a.title.toLowerCase().includes(q) ? 0 : 1) - (b.title.toLowerCase().includes(q) ? 0 : 1));
     cmdkResults = [...actions, ...sites];
     if (!cmdkResults.length) {
       cmdkList.innerHTML = '<div class="cmdk-empty">没有匹配的结果</div>';
       return;
     }
     cmdkActive = Math.min(cmdkActive, cmdkResults.length - 1);
-    cmdkList.innerHTML = cmdkResults
-      .map((r, i) => {
-        const icon = r.kind === "site" ? faviconHTML(r.url, r.title) : ACTION_ICON;
-        return `<div class="cmdk-item${i === cmdkActive ? " active" : ""}" data-i="${i}">
-          <span class="cmdk-icon">${icon}</span>
-          <span class="cmdk-name">${highlightText(r.title, q)}</span>
-          ${r.kind === "action" ? '<span class="cmdk-kind">动作</span>' : ""}
-          <span class="cmdk-meta">${esc(r.meta || "")}</span>
-        </div>`;
-      })
-      .join("");
+    cmdkList.innerHTML = cmdkResults.map((r, i) => {
+      const ico = r.kind === "site" ? faviconHTML(r.url, r.title) : ACTION_ICON;
+      return `<div class="cmdk-item${i === cmdkActive ? " active" : ""}" data-i="${i}">
+        <span class="cmdk-icon">${ico}</span>
+        <span class="cmdk-name">${highlightText(r.title, q)}</span>
+        ${r.kind === "action" ? '<span class="cmdk-kind">动作</span>' : ""}
+        <span class="cmdk-meta">${esc(r.meta || "")}</span>
+      </div>`;
+    }).join("");
     const active = cmdkList.querySelector(".cmdk-item.active");
     if (active && active.scrollIntoView) active.scrollIntoView({ block: "nearest" });
   }
@@ -1711,23 +2230,14 @@
     cmdkInput.value = prefill || "";
     cmdkActive = 0;
     renderCmdk(cmdkInput.value);
-    cmdk.showModal();
+    if (!cmdk.open) cmdk.showModal();
     setTimeout(() => { cmdkInput.focus(); cmdkInput.select(); }, 30);
   }
   cmdkInput.addEventListener("input", () => { cmdkActive = 0; renderCmdk(cmdkInput.value); });
   cmdkInput.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      cmdkActive = Math.min(cmdkResults.length - 1, cmdkActive + 1);
-      renderCmdk(cmdkInput.value);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      cmdkActive = Math.max(0, cmdkActive - 1);
-      renderCmdk(cmdkInput.value);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      runCmdk(cmdkActive);
-    }
+    if (e.key === "ArrowDown") { e.preventDefault(); cmdkActive = Math.min(cmdkResults.length - 1, cmdkActive + 1); renderCmdk(cmdkInput.value); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); cmdkActive = Math.max(0, cmdkActive - 1); renderCmdk(cmdkInput.value); }
+    else if (e.key === "Enter") { e.preventDefault(); runCmdk(cmdkActive); }
   });
   cmdkList.addEventListener("mousemove", (e) => {
     const item = e.target.closest(".cmdk-item");
@@ -1742,41 +2252,162 @@
     const item = e.target.closest(".cmdk-item");
     if (item) runCmdk(Number(item.dataset.i));
   });
-  document.getElementById("cmdkBtn").addEventListener("click", () => openCmdk(""));
 
-  /* ── global shortcuts ────────────────────────────────── */
+  /* ══════════ global events ══════════ */
+  document.addEventListener("click", (e) => {
+    const viewBtn = e.target.closest('[data-view]');
+    if (viewBtn && viewBtn.closest("#sideNav")) {
+      const t = viewBtn.dataset.view;
+      if (t === "category") go({ type: "category", catId: viewBtn.dataset.cat });
+      else go({ type: t });
+      return;
+    }
+    const goBtn = e.target.closest("[data-go]");
+    if (goBtn) { go({ type: goBtn.dataset.go }); return; }
+    const openA = e.target.closest("[data-open-site]");
+    if (openA) {
+      const u = openA.dataset.url;
+      if (u) recordHit(u);
+      if (openA.closest(".nav-result")) {
+        sideFilter.value = "";
+        sideQuery = "";
+        renderSidebar();
+      }
+      return;
+    }
+    const actEl = e.target.closest("[data-act]");
+    if (actEl) {
+      const act = actEl.dataset.act;
+      if (act === "toggle-group") {
+        const g = actEl.dataset.group;
+        const set = new Set(state.sidebarCollapsed || []);
+        if (set.has(g)) set.delete(g); else set.add(g);
+        state.sidebarCollapsed = [...set];
+        save();
+        renderSidebar();
+        return;
+      }
+      if (act === "add-site") { openSiteDialog(actEl.dataset.cat || (state.categories[0] || {}).id, null); return; }
+      if (act === "edit-cat") { openCatDialog(state.categories.find((c) => c.id === actEl.dataset.cat)); return; }
+      if (act === "edit-site" || act === "del-site") {
+        const tile = actEl.closest(".tile");
+        if (!tile) return;
+        const catId = tile.dataset.cat;
+        const siteId = tile.dataset.id;
+        const cat = state.categories.find((c) => c.id === catId);
+        if (act === "edit-site") {
+          const site = cat && cat.items.find((i) => i.id === siteId);
+          if (site) openSiteDialog(catId, site);
+        } else if (cat) {
+          cat.items = cat.items.filter((i) => i.id !== siteId);
+          rerender();
+          save();
+          toast("已删除");
+        }
+        return;
+      }
+      if (act === "toggle-todo" || act === "prio-todo" || act === "del-todo") {
+        const item = actEl.closest(".todo-item");
+        if (!item) return;
+        const t = state.todos.find((x) => x.id === item.dataset.id);
+        if (!t) return;
+        if (act === "toggle-todo") t.done = !t.done;
+        else if (act === "prio-todo") t.priority = (t.priority + 1) % 3;
+        else state.todos = state.todos.filter((x) => x.id !== item.dataset.id);
+        renderTodos();
+        renderSidebar();
+        save();
+        return;
+      }
+      if (act === "weather-refresh") { weatherData = null; weatherError = false; loadWeather(true); paintWeatherState(); return; }
+      if (act === "fx-refresh") { fxRates = null; fxError = false; loadFx(true); paintFxState(); return; }
+      if (act === "pomo-toggle") { togglePomodoro(); return; }
+      if (act === "pomo-reset") { resetPomodoro(); return; }
+      if (act === "pomo-switch") { switchPomodoro(); return; }
+      if (act === "json-format" || act === "json-minify" || act === "json-copy") {
+        const el = $("jsonInput");
+        const msg = $("jsonMsg");
+        if (!el) return;
+        if (act === "json-copy") {
+          copyText(el.value).then((ok) => { if (msg) { msg.textContent = ok ? "已复制" : "复制失败"; msg.className = "tool-msg " + (ok ? "ok" : "err"); } });
+        } else {
+          try {
+            el.value = act === "json-format" ? JSON.stringify(JSON.parse(el.value), null, 2) : JSON.stringify(JSON.parse(el.value));
+            if (msg) { msg.textContent = act === "json-format" ? "已格式化" : "已压缩"; msg.className = "tool-msg ok"; }
+          } catch {
+            if (msg) { msg.textContent = "JSON 无效"; msg.className = "tool-msg err"; }
+          }
+        }
+        return;
+      }
+      if (act === "b64-encode" || act === "b64-decode" || act === "b64-copy") {
+        const el = $("b64Input");
+        const msg = $("b64Msg");
+        if (!el) return;
+        if (act === "b64-copy") {
+          copyText(el.value).then((ok) => { if (msg) { msg.textContent = ok ? "已复制" : "复制失败"; msg.className = "tool-msg " + (ok ? "ok" : "err"); } });
+        } else {
+          try {
+            el.value = act === "b64-encode" ? b64Encode(el.value) : b64Decode(el.value);
+            if (msg) { msg.textContent = act === "b64-encode" ? "已编码" : "已解码"; msg.className = "tool-msg ok"; }
+          } catch {
+            if (msg) { msg.textContent = "不是有效的 Base64"; msg.className = "tool-msg err"; }
+          }
+        }
+        return;
+      }
+      if (act === "ts-convert") { tsConvert(); return; }
+    }
+    const toolBtn = e.target.closest("[data-tool]");
+    if (toolBtn) { toolTab(toolBtn.dataset.tool); return; }
+    if (e.target.closest("#quickImportBtn") || e.target.closest("#importBmBtn")) { $("bmFile").click(); return; }
+    if (e.target.closest("#cmdkBtn")) { openCmdk(""); return; }
+    if (e.target.closest("#addCatBtn")) { openCatDialog(null); return; }
+    if (e.target.closest("#editBtn")) { setEditing(!editing); return; }
+    if (e.target.closest("#menuBtn")) { openMenu(); return; }
+  });
+
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "todoForm") return;
+    e.preventDefault();
+    const input = e.target.querySelector("input");
+    const text = input ? input.value.trim() : "";
+    if (!text) return;
+    state.todos.unshift({ id: uid(), text, done: false, priority: 0 });
+    if (input) input.value = "";
+    renderTodos();
+    renderSidebar();
+    save();
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "calcInput") calcEval();
+    else if (e.target.id === "note") handleNoteInput(e.target);
+  });
   document.addEventListener("keydown", (e) => {
+    if (e.target.id === "calcInput" && e.key === "Enter") calcEval();
+    else if (e.target.id === "tsInput" && e.key === "Enter") tsConvert();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const tag = document.activeElement && document.activeElement.tagName;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (document.activeElement && document.activeElement.isContentEditable);
     const meta = e.ctrlKey || e.metaKey;
     if (meta && e.key.toLowerCase() === "k") {
       e.preventDefault();
-      if (cmdk.open) {
-        cmdkInput.focus();
-        cmdkInput.select();
-      } else {
-        openCmdk("");
-      }
+      if (cmdk.open) { cmdkInput.focus(); cmdkInput.select(); } else openCmdk("");
       return;
     }
-    if (meta && e.key.toLowerCase() === "e") {
-      e.preventDefault();
-      setEditing(!document.body.classList.contains("editing"));
-      return;
-    }
-    if (e.key === "/" && document.activeElement !== searchInput && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
-      e.preventDefault();
-      searchInput.focus();
-    }
+    if (meta && e.key.toLowerCase() === "e") { e.preventDefault(); setEditing(!editing); return; }
+    if (e.key === "/" && !typing) { e.preventDefault(); searchInput.focus(); searchInput.select(); return; }
     if (e.key === "Escape") {
-      if (document.activeElement === searchInput) {
-        searchInput.value = "";
-        applySearchFilter();
-        searchInput.blur();
-      }
+      if (document.activeElement === searchInput) { searchInput.value = ""; applySearchFilter(); searchInput.blur(); }
+      if (document.activeElement === sideFilter) { sideFilter.value = ""; sideQuery = ""; renderSidebar(); sideFilter.blur(); }
       document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+      document.body.classList.remove("side-open");
     }
   });
 
-  /* ── first-run bookmark preset ───────────────────────── */
+  /* ══════════ first-run preset & boot ══════════ */
   function applyPresetBookmarks() {
     const preset = window.BENTO_PRESET;
     if (!preset || !Array.isArray(preset.categories)) return 0;
@@ -1786,7 +2417,7 @@
       try { store.setItem(MARK, "1"); } catch { /* ignore */ }
       return 0;
     }
-    const SEED_IDS = new Set(["ai", "dev", "design", "learn", "life"]);
+    const SEED_IDS = new Set(["ai", "dev", "learn", "life", "design"]);
     const kept = state.categories.filter((c) => !SEED_IDS.has(c.id));
     const seen = new Set();
     const cats = [];
@@ -1796,10 +2427,10 @@
       for (const raw of src.items) {
         const url = safeUrl(raw && raw.url);
         if (!url) continue;
-        const key = url.replace(/\/+$/, "").toLowerCase();
+        const key = normKey(url);
         if (seen.has(key)) continue;
         seen.add(key);
-        items.push({ id: raw.id || uid(), title: String(raw.title || hostOf(url)).slice(0, 80), url });
+        items.push({ id: raw.id || uid(), title: String(raw.title || hostOf(url)).slice(0, 80), url, pinned: false });
       }
       if (items.length) cats.push({ id: src.id || uid(), name: String(src.name || "未分类").slice(0, 20), items });
     }
@@ -1810,28 +2441,52 @@
     return seen.size;
   }
 
-  /* ── boot ────────────────────────────────────────────── */
   const presetCount = applyPresetBookmarks();
+  $("addCatBtn").classList.add("hidden");
   applyTheme();
   applyDensity();
+  if (state.wallpaper === "custom" && state.wallpaperLocal) {
+    idbGet("wallpaper").then((data) => {
+      if (data) { localWallpaper = data; if (state.wallpaper === "custom" && state.wallpaperLocal) applyWallpaper(); }
+    });
+  }
   applyWallpaper();
   renderEngine();
-  renderCategories();
-  renderTodos();
-  renderRecent();
+  const hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+  renderSidebar();
+  renderView();
+  updateAllSegs();
   loadWeather(false);
   loadFx(false);
-  renderDensitySeg();
-  renderWallpaperSeg();
   if (presetCount) setTimeout(() => toast(`已把 ${presetCount} 个书签整理进来`), 700);
+
+  /* PWA */
   if (/^https?:$/.test(location.protocol)) {
     const manifestLink = document.createElement("link");
     manifestLink.rel = "manifest";
     manifestLink.href = "./manifest.json";
     document.head.appendChild(manifestLink);
     if ("serviceWorker" in navigator) {
+      const showUpdate = () => {
+        const pill = $("updatePill");
+        if (!pill || !pill.classList.contains("hidden")) return;
+        pill.classList.remove("hidden");
+        requestAnimationFrame(() => pill.classList.add("show"));
+      };
+      $("updatePill").addEventListener("click", () => location.reload());
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+          reg.addEventListener("updatefound", () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener("statechange", () => {
+              if (nw.state === "installed" && navigator.serviceWorker.controller) showUpdate();
+            });
+          });
+        }).catch(() => {});
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (hadController || navigator.serviceWorker.controller) showUpdate();
+        });
       });
     }
   }

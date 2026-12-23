@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark light" />
-<meta name="theme-color" content="#07080b" />
+<meta name="theme-color" content="#05060a" />
 <title>Bento · 我的工具台</title>
 <link rel="icon" type="image/png" href="./icons/icon-192.png" />
 <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -14,162 +14,79 @@
 <div class="wallpaper" id="wallpaper"></div>
 <div class="orbs" id="orbs"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
 
-<div class="shell">
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">B</div>
-      <div class="brand-name">Bento<small>我的工具台</small></div>
+<div class="window" id="appWindow">
+  <aside class="sidebar" id="sidebar">
+    <div class="titlebar" id="titlebar">
+      <div class="traffic">
+        <button class="tl close" id="tlClose" aria-label="隐藏窗口" title="隐藏窗口"></button>
+        <button class="tl min" id="tlMin" aria-label="收起窗口" title="收到底部"></button>
+        <button class="tl max" id="tlMax" aria-label="铺满窗口" title="铺满 / 还原"></button>
+      </div>
+      <div class="side-brand"><b>Bento</b><small>我的工具台</small></div>
     </div>
-
-    <div class="search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
-      <input id="search" type="text" autocomplete="off" spellcheck="false" placeholder="搜索网站，或输入关键词用必应搜索" aria-label="搜索" />
-      <button class="engine" id="engineBtn" title="切换默认搜索引擎">
-        <span id="engineLabel">必应</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 10 5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <span class="kbd">/</span>
+    <div class="side-filter">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
+      <input id="sideFilter" type="text" placeholder="筛选分类或网站…" autocomplete="off" spellcheck="false" aria-label="筛选分类或网站" />
     </div>
-
-    <div class="top-actions">
-      <button class="icon-btn" id="cmdkBtn" title="命令面板 (Ctrl+K)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m8 9.5 2 2-2 2M12.5 13.5H16" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button class="icon-btn hidden" id="addCatBtn" title="新建分类">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
-      </button>
-      <button class="icon-btn" id="editBtn" title="编辑模式 (Ctrl+E)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 16-.8 4.8L8 20 19 9a2.1 2.1 0 0 0-3-3L4 16Z" stroke-linejoin="round"/><path d="m14.5 6.5 3 3" stroke-linecap="round"/></svg>
-      </button>
-      <button class="icon-btn" id="themeBtn" title="切换深浅色">
-        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linejoin="round"/></svg>
-      </button>
-      <button class="icon-btn" id="menuBtn" title="设置">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
+    <nav class="side-nav" id="sideNav" aria-label="导航"></nav>
+    <div class="side-foot">
+      <div class="side-user"><span class="side-avatar" id="sideAvatar">L</span><span id="sideName">liam</span></div>
+      <button class="side-gear" id="menuBtn" title="设置" aria-label="设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.6-1.2-1.9-3.3-1.9.7a7.4 7.4 0 0 0-2.6-1.5L14.3 3h-3.8l-.3 2.2a7.4 7.4 0 0 0-2.6 1.5l-1.9-.7L3.8 9.3 5.4 10.5a7.6 7.6 0 0 0 0 3l-1.6 1.2 1.9 3.3 1.9-.7a7.4 7.4 0 0 0 2.6 1.5l.3 2.2h3.8l.3-2.2a7.4 7.4 0 0 0 2.6-1.5l1.9.7 1.9-3.3-1.6-1.2Z" stroke-linejoin="round"/></svg>
       </button>
     </div>
-  </header>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-  <main class="bento" id="grid">
-    <section class="card hero span-5">
-      <div>
-        <div class="hello" id="greeting">晚上好，<b>liam</b></div>
-        <div class="clock" id="clock">--:--</div>
-        <div class="date" id="date"></div>
-      </div>
-      <div class="hero-stats">
-        <div class="stat"><b id="statSites">0</b>收藏网站</div>
-        <div class="stat"><b id="statCats">0</b>分类</div>
-        <div class="stat"><b id="statTodos">0</b>待办</div>
-      </div>
-    </section>
-
-    <section class="card weather span-3" id="weatherCard" aria-live="polite">
-      <div class="card-head">
-        <div class="card-title">天气 <span id="weatherCity">北京</span></div>
-        <button class="spacer icon-btn mini" id="weatherRefresh" title="刷新天气">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7" stroke-linecap="round"/><path d="M20 4v7h-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <main class="content">
+    <header class="toolbar">
+      <button class="toolbar-btn mobile-only" id="sidebarToggle" title="菜单" aria-label="打开导航">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
+      </button>
+      <div class="toolbar-title" id="viewTitle">首页</div>
+      <div class="toolbar-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
+        <input id="search" type="text" autocomplete="off" spellcheck="false" placeholder="搜索网站，或输入关键词用必应搜索" aria-label="搜索" />
+        <button class="engine" id="engineBtn" title="切换默认搜索引擎">
+          <span id="engineLabel">必应</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 10 5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
-      <div id="weatherBody"><div class="weather-skeleton"></div></div>
-    </section>
-
-    <section class="card todo span-4">
-      <div class="card-head">
-        <div class="card-title">待办 <span id="todoCount">0</span></div>
-      </div>
-      <div class="todo-list" id="todoList"></div>
-      <form class="todo-add" id="todoForm">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
-        <input id="todoInput" type="text" placeholder="添加一件要做的事，回车确认" autocomplete="off" />
-      </form>
-    </section>
-
-    <div class="contents" id="catMount"></div>
-    <section class="card no-results span-12 hidden" id="noResults">没有找到匹配的网站</section>
-
-    <section class="card notes span-3">
-      <div class="card-head">
-        <div class="card-title">便签</div>
-        <span class="spacer saved-hint" id="savedHint">已保存</span>
-      </div>
-      <textarea id="note" placeholder="随手记点什么……内容会自动保存在本地"></textarea>
-    </section>
-
-    <section class="card recent">
-      <div class="card-head">
-        <div class="card-title">常用 <span>按打开次数</span></div>
-      </div>
-      <div id="recentList"></div>
-    </section>
-
-    <section class="card pomo span-3" id="pomoCard">
-      <div class="card-head">
-        <div class="card-title">专注 <span id="pomoMode">专注 25 分钟</span></div>
-        <button class="spacer icon-btn mini" id="pomoReset" title="重置计时">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 1 0 2.4-5.7" stroke-linecap="round"/><path d="M4 4v5h5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="toolbar-actions">
+        <button class="tool-pill" id="quickImportBtn" title="导入浏览器书签（HTML 或 Chrome Bookmarks 文件）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/></svg>
+          <span>导入书签</span>
+        </button>
+        <button class="toolbar-btn" id="cmdkBtn" title="命令面板 (Ctrl+K)" aria-label="命令面板">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m8 9.5 2 2-2 2M12.5 13.5H16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="toolbar-btn" id="addCatBtn" title="新建分类" aria-label="新建分类">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+        </button>
+        <button class="toolbar-btn" id="editBtn" title="编辑模式 (Ctrl+E)" aria-label="编辑模式">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 16-.8 4.8L8 20 19 9a2.1 2.1 0 0 0-3-3L4 16Z" stroke-linejoin="round"/><path d="m14.5 6.5 3 3" stroke-linecap="round"/></svg>
+        </button>
+        <button class="toolbar-btn" id="themeBtn" title="切换深浅色" aria-label="切换深浅色">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linejoin="round"/></svg>
         </button>
       </div>
-      <div class="pomo-time" id="pomoTime">25:00</div>
-      <div class="pomo-bar"><i id="pomoBar"></i></div>
-      <div class="pomo-actions">
-        <button class="btn primary" id="pomoToggle">开始</button>
-        <button class="btn" id="pomoSwitch">休息 5 分钟</button>
-      </div>
-    </section>
-
-    <section class="card toolbox span-6">
-      <div class="card-head">
-        <div class="card-title">工具箱</div>
-        <div class="tool-tabs" id="toolTabs">
-          <button data-tool="calc" class="on">计算器</button>
-          <button data-tool="json">JSON</button>
-          <button data-tool="b64">Base64</button>
-          <button data-tool="ts">时间戳</button>
-        </div>
-      </div>
-      <div class="tool-pane" data-pane="calc">
-        <input id="calcInput" placeholder="输入算式，如 (1280*1.08)/3，回车计算" autocomplete="off" />
-        <div class="tool-result" id="calcResult">= 0</div>
-      </div>
-      <div class="tool-pane hidden" data-pane="json">
-        <textarea id="jsonInput" placeholder="粘贴 JSON 文本…"></textarea>
-        <div class="tool-row">
-          <button class="btn" id="jsonFormat">格式化</button>
-          <button class="btn" id="jsonMinify">压缩</button>
-          <button class="btn" id="jsonCopy">复制</button>
-          <span class="tool-msg" id="jsonMsg"></span>
-        </div>
-      </div>
-      <div class="tool-pane hidden" data-pane="b64">
-        <textarea id="b64Input" placeholder="输入要编码或解码的文本…"></textarea>
-        <div class="tool-row">
-          <button class="btn" id="b64Encode">编码</button>
-          <button class="btn" id="b64Decode">解码</button>
-          <button class="btn" id="b64Copy">复制</button>
-          <span class="tool-msg" id="b64Msg"></span>
-        </div>
-      </div>
-      <div class="tool-pane hidden" data-pane="ts">
-        <div class="tool-row">
-          <input id="tsInput" placeholder="时间戳或日期，如 1735689600 / 2025-01-01" autocomplete="off" />
-          <button class="btn primary" id="tsConvert">转换</button>
-        </div>
-        <div class="tool-result mono" id="tsResult">—</div>
-      </div>
-    </section>
-
-    <section class="card fx span-3">
-      <div class="card-head">
-        <div class="card-title">汇率 <span>1 USD</span></div>
-        <button class="spacer icon-btn mini" id="fxRefresh" title="刷新汇率">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7" stroke-linecap="round"/><path d="M20 4v7h-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </div>
-      <div id="fxBody"><div class="weather-skeleton"></div></div>
-    </section>
+    </header>
+    <div class="view-scroll" id="viewScroll">
+      <div class="view" id="view"></div>
+    </div>
   </main>
 </div>
+
+<button class="restore-pill hidden" id="restorePill" title="打开 Bento">
+  <span class="restore-dot"></span>Bento · 我的工具台
+</button>
+<button class="min-pill hidden" id="minPill" title="展开窗口">
+  <span class="restore-dot"></span>Bento · 展开
+</button>
+<button class="update-pill hidden" id="updatePill">新版本已就绪 · 点击刷新</button>
+
+<input type="file" id="bmFile" class="hidden" />
+<input type="file" id="wpFile" accept="image/*" class="hidden" />
 
 <dialog id="siteDlg">
   <form class="dlg-body" id="siteForm" method="dialog">
@@ -244,9 +161,15 @@
           <button data-wp="none">无</button>
         </div>
       </div>
-      <div class="city-row hidden" id="wpUrlRow">
-        <input id="wpUrlInput" placeholder="https://example.com/wallpaper.jpg" />
-        <button class="btn primary" id="wpUrlSave">应用</button>
+      <div class="wp-custom hidden" id="wpCustomRow">
+        <div class="city-row">
+          <button class="btn primary" id="wpLocalBtn" type="button">选择本地图片</button>
+          <span class="tool-msg" id="wpLocalMsg">也可以把图片直接拖到窗口里</span>
+        </div>
+        <div class="city-row">
+          <input id="wpUrlInput" placeholder="或输入图片 URL" />
+          <button class="btn" id="wpUrlSave" type="button">应用</button>
+        </div>
       </div>
     </div>
 
@@ -255,9 +178,8 @@
       <button class="menu-item" id="importBmBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/></svg>
         导入浏览器书签
-        <span class="hint">Chrome 导出的 HTML</span>
+        <span class="hint">HTML 或 Bookmarks 文件</span>
       </button>
-      <input type="file" id="bmFile" accept=".html,.htm" class="hidden" />
       <button class="menu-item" id="exportBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21V9m0 0 4 4m-4-4-4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2" stroke-linecap="round"/></svg>
         导出数据
@@ -286,14 +208,14 @@
         <input id="syncRepo" placeholder="owner/repo" autocomplete="off" />
         <input id="syncBranch" placeholder="分支，如 main" autocomplete="off" />
         <input id="syncPath" placeholder="文件路径，如 bento-data.json" autocomplete="off" />
-        <input id="syncToken" type="password" placeholder="GitHub Token（需 contents 读写权限）" autocomplete="off" />
+        <input id="syncToken" type="password" placeholder="GitHub Token（contents 读写权限）" autocomplete="off" />
       </div>
       <div class="tool-row">
         <button class="btn primary" id="syncPush">上传到仓库</button>
         <button class="btn" id="syncPull">从仓库拉取</button>
         <span class="tool-msg" id="syncMsg"></span>
       </div>
-      <div class="sync-note">Token 只保存在本机浏览器里；建议使用只授权该仓库的 Fine-grained token。</div>
+      <div class="sync-note">Token 只保存在本机浏览器里；建议用只授权该仓库的 Fine-grained token。</div>
     </div>
 
     <div class="dlg-section">
