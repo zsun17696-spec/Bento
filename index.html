@@ -185,6 +185,100 @@
   </form>
 </dialog>
 
+<dialog id="onboardDlg" class="onboard-dlg">
+  <div class="ob-wrap">
+    <div class="ob-head">
+      <div class="ob-brand">
+        <span class="ob-logo">B</span>
+        <div>
+          <div class="ob-kicker">新手引导</div>
+          <h2>Bento</h2>
+        </div>
+      </div>
+      <div class="ob-head-right">
+        <span class="ob-step-label" id="obStepLabel">1 / 4</span>
+        <button class="ob-skip" id="obSkip" type="button">跳过引导</button>
+      </div>
+    </div>
+    <div class="ob-bar"><i id="obBar"></i></div>
+    <div class="ob-body">
+      <section class="ob-step on" data-step="0">
+        <h3 class="ob-step-title">欢迎使用 Bento</h3>
+        <p class="ob-lead">这是你的个人浏览器主页：把常用网站、待办、便签和工具放在一起，打开浏览器就能直达。</p>
+        <div class="ob-features">
+          <div class="ob-feature">
+            <span class="ob-feature-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></span>
+            <b>分类整理</b>
+            <small>网站按分类存放，搜索和侧边栏筛选秒找。</small>
+          </div>
+          <div class="ob-feature">
+            <span class="ob-feature-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 4 2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.6L7.2 19l1-5.5-4-3.8 5.4-.7L12 4Z" stroke-linejoin="round"/></svg></span>
+            <b>常用直达</b>
+            <small>首页常用条，一键打开最常去的网站。</small>
+          </div>
+          <div class="ob-feature">
+            <span class="ob-feature-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6v1.9M3.5 12.5h17M10 12.5v2h4v-2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <b>工具一体</b>
+            <small>时钟、天气、待办、便签、番茄钟、汇率和工具箱。</small>
+          </div>
+        </div>
+      </section>
+      <section class="ob-step" data-step="1">
+        <h3 class="ob-step-title">导入你的网站</h3>
+        <p class="ob-lead">先把你浏览器里的网站带进来，选一种方式开始：</p>
+        <div class="ob-choices">
+          <button class="ob-choice primary-choice" type="button" data-ob-action="import">
+            <span class="ob-choice-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/></svg></span>
+            <span><b>一键导入浏览器书签</b><small>自动读取 Chrome 书签并归类，重复的会跳过</small></span>
+          </button>
+          <button class="ob-choice" type="button" data-ob-action="add">
+            <span class="ob-choice-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></span>
+            <span><b>手动添加网站</b><small>从零开始，先添加最常用的几个</small></span>
+          </button>
+          <button class="ob-choice" type="button" data-ob-action="extension">
+            <span class="ob-choice-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m8 9.5 2 2-2 2M12.5 13.5H16" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span><b>安装 Chrome 扩展</b><small>之后新收藏自动同步，一键同步全部书签</small></span>
+          </button>
+        </div>
+        <p class="ob-hint">也可以先跳过，稍后在工具栏「导入书签」或设置里操作。</p>
+      </section>
+      <section class="ob-step" data-step="2">
+        <h3 class="ob-step-title">常用与分类</h3>
+        <div class="ob-mock">
+          <div class="ob-mock-tile"><i class="ob-mock-ico" style="--h:250"></i><span>DeepSeek</span></div>
+          <div class="ob-mock-tile"><i class="ob-mock-ico" style="--h:150"></i><span>GitHub</span></div>
+          <div class="ob-mock-tile"><i class="ob-mock-ico" style="--h:25"></i><span>哔哩哔哩</span></div>
+          <div class="ob-mock-tile add"><i>+</i><span>添加常用</span></div>
+        </div>
+        <ul class="ob-list">
+          <li><b>常用条</b>：点「＋ 添加常用」挑网站，可拖拽排序，悬停 × 移除。</li>
+          <li><b>编辑模式</b>：按 Ctrl E 添加或编辑网站与分类，拖拽整理位置。</li>
+          <li><b>侧边栏筛选</b>：输入关键词，快速定位网站或分类。</li>
+        </ul>
+      </section>
+      <section class="ob-step" data-step="3">
+        <h3 class="ob-step-title">更高效地使用</h3>
+        <div class="ob-shortcuts">
+          <div><span class="kbd">Ctrl K</span><span>命令面板，搜网站或执行动作</span></div>
+          <div><span class="kbd">/</span><span>聚焦搜索框</span></div>
+          <div><span class="kbd">Ctrl E</span><span>切换编辑模式</span></div>
+          <div><span class="kbd">Ctrl Enter</span><span>用搜索引擎搜索关键词</span></div>
+        </div>
+        <ul class="ob-list">
+          <li><b>外观</b>：主题色、玻璃透明度（含全透）、壁纸与暗度模糊都能改。</li>
+          <li><b>数据</b>：导出 JSON 备份、GitHub 同步，换设备也不丢。</li>
+        </ul>
+        <p class="ob-hint">这条引导可随时在 设置 → 帮助 → 新手引导 里重看。</p>
+      </section>
+    </div>
+    <div class="ob-actions">
+      <button class="btn ghost" id="obPrev" type="button">上一步</button>
+      <span class="ob-dots" id="obDots"><i></i><i></i><i></i><i></i></span>
+      <button class="btn primary" id="obNext" type="button">下一步</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="extDlg" class="menu-dlg ext-dlg">
   <div class="dlg-body">
     <div class="dlg-title">安装 Chrome 扩展</div>
@@ -379,6 +473,15 @@
         <span>清空搜索 / 关闭弹窗</span><span class="kbd">Esc</span>
         <span>搜索前缀</span><span class="kbd">g / b / gh</span>
       </div>
+    </div>
+
+    <div class="dlg-section">
+      <h4>帮助</h4>
+      <button class="menu-item" id="onboardingBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 4.2 1.8c-.9.7-1.8 1.2-1.8 2.5M12 17h.01" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        新手引导
+        <span class="hint">重新查看</span>
+      </button>
     </div>
 
     <div class="dlg-actions">
