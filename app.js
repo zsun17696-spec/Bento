@@ -140,6 +140,7 @@
       accent: ACCENT_IDS.includes(s.accent) ? s.accent : "indigo",
       density: s.density === "compact" ? "compact" : "comfortable",
       glass: ["standard", "clear", "full"].includes(s.glass) ? s.glass : "standard",
+      onboarded: s.onboarded === undefined ? true : !!s.onboarded,
       wallpaper: ["aurora", "daily", "custom", "none"].includes(s.wallpaper) ? s.wallpaper : "aurora",
       wallpaperUrl: typeof s.wallpaperUrl === "string" ? s.wallpaperUrl : "",
       wallpaperLocal: !!s.wallpaperLocal,
@@ -196,7 +197,8 @@
   function userStateKey(id) { return "bento-state-" + id; }
   function freshState(name) {
     return normalizeState({
-      version: 2, theme: null, accent: "indigo", density: "comfortable", wallpaper: "aurora", wallpaperUrl: "", wallpaperLocal: false,
+      version: 2, theme: null, accent: "indigo", density: "comfortable", glass: "standard", onboarded: false,
+      wallpaper: "aurora", wallpaperUrl: "", wallpaperLocal: false,
       engine: "bing", lang: "zh", name: String(name || "user").slice(0, 16), city: "北京", note: "",
       sidebarCollapsed: [], categories: [], todos: [], hits: {},
     });
@@ -516,6 +518,26 @@
     "玻璃": "Glass", "标准": "Standard", "通透": "Clear", "全透": "Full clear",
     "切换界面透明度": "Cycle glass transparency",
     "已切换为全透模式": "Full transparent mode on", "已切换为通透模式": "Clear mode on", "已切换为标准模式": "Standard mode on",
+    "新手引导": "Getting started", "重新查看": "View again", "跳过引导": "Skip tour", "上一步": "Back", "下一步": "Next", "开始使用": "Get started",
+    "帮助": "Help", "我的收藏": "My Favorites",
+    "这是你的个人浏览器主页：把常用网站、待办、便签和工具放在一起，打开浏览器就能直达。": "Your personal browser home: keep favorite sites, todos, notes and tools together for one-click access.",
+    "分类整理": "Organized", "网站按分类存放，搜索和侧边栏筛选秒找。": "Sites are grouped by category, with instant search and sidebar filtering.",
+    "常用直达": "Frequent shortcuts", "首页常用条，一键打开最常去的网站。": "The Frequent bar on home opens your go-to sites in one click.",
+    "工具一体": "Built-in tools", "时钟、天气、待办、便签、番茄钟、汇率和工具箱。": "Clock, weather, todos, notes, focus timer, exchange rates and toolbox.",
+    "导入你的网站": "Bring in your sites", "先把你浏览器里的网站带进来，选一种方式开始：": "Bring in the sites from your browser — pick a way to start:",
+    "一键导入浏览器书签": "Import browser bookmarks", "自动读取 Chrome 书签并归类，重复的会跳过": "Reads Chrome bookmarks automatically and categorizes them, skipping duplicates",
+    "手动添加网站": "Add a site manually", "从零开始，先添加最常用的几个": "Start from scratch and add your most-used sites first",
+    "安装 Chrome 扩展": "Install Chrome extension", "之后新收藏自动同步，一键同步全部书签": "Auto-sync new bookmarks and sync all bookmarks in one click",
+    "也可以先跳过，稍后在工具栏「导入书签」或设置里操作。": "You can skip for now and use Import bookmarks in the toolbar or Settings later.",
+    "常用与分类": "Frequent & categories", "常用条": "Frequent bar",
+    "：点「＋ 添加常用」挑网站，可拖拽排序，悬停 × 移除。": ": click “＋ Add frequent” to pick sites, drag to reorder, hover × to remove.",
+    "：按 Ctrl E 添加或编辑网站与分类，拖拽整理位置。": ": press Ctrl E to add or edit sites and categories, drag to arrange.",
+    "侧边栏筛选": "Sidebar filter", "：输入关键词，快速定位网站或分类。": ": type a keyword to quickly find sites or categories.",
+    "更高效地使用": "Work faster", "命令面板，搜网站或执行动作": "Command palette — search sites or run actions",
+    "聚焦搜索框": "Focus the search box", "切换编辑模式": "Toggle edit mode", "用搜索引擎搜索关键词": "Search the web with the engine",
+    "：主题色、玻璃透明度（含全透）、壁纸与暗度模糊都能改。": ": accent color, glass transparency (including full clear), wallpaper, dim and blur.",
+    "：导出 JSON 备份、GitHub 同步，换设备也不丢。": ": export JSON backup and GitHub sync keep data safe across devices.",
+    "这条引导可随时在 设置 → 帮助 → 新手引导 里重看。": "You can replay this guide anytime in Settings → Help → Getting started.",
     "整理未分类": "Tidy uncategorized", "按规则归类「导入」": "Auto-sort \"Import\"", "没有需要整理的网站": "Nothing to tidy",
     "从常用移除": "Remove from Frequent", "已调整常用顺序": "Frequent order updated",
     "Ctrl+Enter 用搜索引擎搜索": "Ctrl+Enter to search with the engine",
@@ -1847,11 +1869,19 @@
     sel.innerHTML = state.categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
     if (selected) sel.value = selected;
   }
+  function ensureDefaultCategory() {
+    if (state.categories.length) return state.categories[0];
+    const cat = { id: uid(), name: "我的收藏", items: [] };
+    state.categories.push(cat);
+    save();
+    return cat;
+  }
   function openSiteDialog(catId, site) {
     editingSite = site ? { catId, siteId: site.id } : null;
     setText($("siteDlgTitle"), site ? "编辑网站" : "添加网站");
     $("fTitle").value = site ? site.title : "";
     $("fUrl").value = site ? site.url : "";
+    ensureDefaultCategory();
     fillCategorySelect(catId || (state.categories[0] || {}).id);
     siteDlg.showModal();
     setTimeout(() => $("fTitle").focus(), 30);
@@ -2524,6 +2554,68 @@
     const ok = await copyText("chrome://extensions/");
     toast(ok ? "已复制扩展页面地址" : "复制失败");
   });
+
+  /* ══════════ onboarding ══════════ */
+  const onboardDlg = $("onboardDlg");
+  const OB_STEPS = 4;
+  let obStep = 0;
+  function renderOnboarding() {
+    if (!onboardDlg) return;
+    onboardDlg.querySelectorAll(".ob-step").forEach((el) => el.classList.toggle("on", Number(el.dataset.step) === obStep));
+    const label = $("obStepLabel");
+    if (label) label.textContent = `${obStep + 1} / ${OB_STEPS}`;
+    const bar = $("obBar");
+    if (bar) bar.style.width = `${((obStep + 1) / OB_STEPS) * 100}%`;
+    const prev = $("obPrev");
+    if (prev) prev.disabled = obStep === 0;
+    setText($("obNext"), obStep === OB_STEPS - 1 ? "开始使用" : "下一步");
+    const dots = $("obDots");
+    if (dots) dots.querySelectorAll("i").forEach((d, i) => d.classList.toggle("on", i === obStep));
+  }
+  function openOnboarding() {
+    if (!onboardDlg) return;
+    obStep = 0;
+    renderOnboarding();
+    translateDOM(onboardDlg);
+    if (!onboardDlg.open) onboardDlg.showModal();
+  }
+  $("obPrev").addEventListener("click", () => {
+    obStep = Math.max(0, obStep - 1);
+    renderOnboarding();
+  });
+  $("obNext").addEventListener("click", () => {
+    if (obStep >= OB_STEPS - 1) { onboardDlg.close(); return; }
+    obStep += 1;
+    renderOnboarding();
+  });
+  $("obSkip").addEventListener("click", () => onboardDlg.close());
+  $("obDots").addEventListener("click", (e) => {
+    const dots = [...$("obDots").querySelectorAll("i")];
+    const idx = dots.indexOf(e.target);
+    if (idx >= 0) { obStep = idx; renderOnboarding(); }
+  });
+  onboardDlg.addEventListener("close", () => {
+    if (!state.onboarded) {
+      state.onboarded = true;
+      save();
+    }
+  });
+  onboardDlg.addEventListener("click", (e) => {
+    const choice = e.target.closest("[data-ob-action]");
+    if (!choice) return;
+    const act = choice.dataset.obAction;
+    onboardDlg.close();
+    if (act === "import") setTimeout(importFromBrowser, 80);
+    else if (act === "add") setTimeout(() => {
+      const cat = ensureDefaultCategory();
+      openSiteDialog(cat.id, null);
+    }, 80);
+    else if (act === "extension") setTimeout(openExtGuide, 80);
+  });
+  $("onboardingBtn").addEventListener("click", () => {
+    if (menuDlg.open) menuDlg.close();
+    openOnboarding();
+  });
   function exportData() {
     const payload = { ...state, exportedAt: new Date().toISOString() };
     download(`bento-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2));
@@ -2551,6 +2643,7 @@
     if (!confirm(TL("确定清空所有收藏、待办和便签？此操作不可撤销。"))) return;
     store.removeItem(storageKey());
     state = currentUser ? freshState(currentUser.name) : normalizeState(SEED);
+    if (currentUser) state.onboarded = true;
     refreshAll();
     save();
     menuDlg.close();
@@ -2981,8 +3074,10 @@
       const nextState = carry ? normalizeState({ ...JSON.parse(JSON.stringify(state)), name }) : freshState(name);
       if (carry) nextState.name = name;
       else nextState.lang = state.lang;
+      const isNewUser = !nextState.onboarded;
       try { store.setItem(userStateKey(user.id), JSON.stringify(nextState)); } catch { /* ignore */ }
       enterAccount(user, nextState, `注册成功，欢迎 ${user.name}`);
+      if (isNewUser) openOnboarding();
     } else {
       const user = users.find((u) => u.name.toLowerCase() === name.toLowerCase());
       if (!user) { authErr("用户不存在，请先注册"); return; }
@@ -3127,6 +3222,7 @@
       { kind: "action", title: "重新导入书签预设", meta: "数据", run: reloadPreset },
       { kind: "action", title: "整理未分类", meta: "数据", run: tidyUncategorized },
       { kind: "action", title: "下载 Chrome 扩展", meta: "工具", run: openExtGuide },
+      { kind: "action", title: "新手引导", meta: "帮助", run: openOnboarding },
       { kind: "action", title: "上传数据到 GitHub", meta: "同步", run: syncPush },
       { kind: "action", title: "从 GitHub 拉取数据", meta: "同步", run: syncPull },
       { kind: "action", title: "刷新天气与汇率", meta: "工具", run: () => { loadWeather(true); loadFx(true); } },
@@ -3471,6 +3567,7 @@
   renderAccountUI();
   if (!currentUser && INITIAL_SESSION !== "guest") showAuth(users.length ? "login" : "register");
   else hideAuth();
+  if (currentUser && state.onboarded === false) setTimeout(openOnboarding, 500);
   loadWeather(false);
   loadFx(false);
   if (presetCount) setTimeout(() => toast(`已把 ${presetCount} 个书签整理进来`), 700);
