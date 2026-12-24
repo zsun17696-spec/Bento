@@ -519,7 +519,7 @@
     "切换界面透明度": "Cycle glass transparency",
     "已切换为全透模式": "Full transparent mode on", "已切换为通透模式": "Clear mode on", "已切换为标准模式": "Standard mode on",
     "新手引导": "Getting started", "重新查看": "View again", "跳过引导": "Skip tour", "上一步": "Back", "下一步": "Next", "开始使用": "Get started",
-    "帮助": "Help", "我的收藏": "My Favorites",
+    "帮助": "Help", "我的收藏": "My Favorites", "返回首页": "Back to Home",
     "这是你的个人浏览器主页：把常用网站、待办、便签和工具放在一起，打开浏览器就能直达。": "Your personal browser home: keep favorite sites, todos, notes and tools together for one-click access.",
     "分类整理": "Organized", "网站按分类存放，搜索和侧边栏筛选秒找。": "Sites are grouped by category, with instant search and sidebar filtering.",
     "常用直达": "Frequent shortcuts", "首页常用条，一键打开最常去的网站。": "The Frequent bar on home opens your go-to sites in one click.",
@@ -831,6 +831,7 @@
   /* mobile sidebar */
   $("sidebarToggle").addEventListener("click", () => document.body.classList.toggle("side-open"));
   $("sidebarBackdrop").addEventListener("click", () => document.body.classList.remove("side-open"));
+  $("brandHomeBtn").addEventListener("click", () => go({ type: "home" }));
 
   /* ══════════ clock ══════════ */
   const WEEK = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
@@ -1065,7 +1066,7 @@
   function tileHTML(cat, site, i) {
     const host = hostOf(site.url);
     return `<div class="tile spot${site.pinned ? " pinned" : ""}" data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" data-title="${esc(site.title)}"
-        data-search="${esc((site.title + " " + host).toLowerCase())}" draggable="${editing}" style="--i:${i}">
+        data-search="${esc((site.title + " " + host).toLowerCase())}" draggable="true" style="--i:${i}">
       <a class="tile-main" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" title="${esc(site.title)} · ${esc(site.url)}">
         <span class="tile-icon">${faviconHTML(site.url, site.title)}</span>
         <span class="tile-name" data-no-i18n>${esc(site.title)}</span>
@@ -1198,7 +1199,7 @@
     const tiles = cat.items.map((s, i) => tileHTML(cat, s, i)).join("");
     return `<div class="view-head anim" style="--i:0">
         <span class="view-icon" style="--hue:${hue}">${icon(catIconKey(cat.name))}</span>
-        <div class="view-head-text"><h2 data-no-i18n>${esc(cat.name)}</h2><span>${cat.items.length} 个网站${editing ? " · 拖拽排序，拖到左侧分类可移动" : ""}</span></div>
+        <div class="view-head-text"><h2 data-no-i18n>${esc(cat.name)}</h2><span>${cat.items.length} 个网站 · 拖拽排序，拖到左侧分类可移动</span></div>
         <div class="view-head-actions">
           <button class="btn primary" data-act="add-site" data-cat="${cat.id}">${icon("plus")} 添加网站</button>
           <button class="btn ghost edit-only" data-act="edit-cat" data-cat="${cat.id}">编辑分类</button>
@@ -2104,7 +2105,6 @@
     }
     const tile = e.target.closest(".tile");
     if (!tile) return;
-    if (!editing) { e.preventDefault(); return; }
     dragSite = { catId: tile.dataset.cat, siteId: tile.dataset.id };
     tile.classList.add("dragging");
     e.dataTransfer.effectAllowed = "move";
@@ -3306,6 +3306,10 @@
   });
 
   /* ══════════ global events ══════════ */
+  ["menuDlg", "extDlg", "freqDlg", "accountDlg", "passDlg"].forEach((id) => {
+    const d = $(id);
+    if (d) d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+  });
   document.addEventListener("click", (e) => {
     const viewBtn = e.target.closest('[data-view]');
     if (viewBtn && viewBtn.closest("#sideNav")) {
