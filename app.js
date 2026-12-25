@@ -520,6 +520,7 @@
     "已切换为全透模式": "Full transparent mode on", "已切换为通透模式": "Clear mode on", "已切换为标准模式": "Standard mode on",
     "新手引导": "Getting started", "重新查看": "View again", "跳过引导": "Skip tour", "上一步": "Back", "下一步": "Next", "开始使用": "Get started",
     "帮助": "Help", "我的收藏": "My Favorites", "返回首页": "Back to Home",
+    "新建自定义分类": "New custom category", "分类已创建": "Category created",
     "这是你的个人浏览器主页：把常用网站、待办、便签和工具放在一起，打开浏览器就能直达。": "Your personal browser home: keep favorite sites, todos, notes and tools together for one-click access.",
     "分类整理": "Organized", "网站按分类存放，搜索和侧边栏筛选秒找。": "Sites are grouped by category, with instant search and sidebar filtering.",
     "常用直达": "Frequent shortcuts", "首页常用条，一键打开最常去的网站。": "The Frequent bar on home opens your go-to sites in one click.",
@@ -973,6 +974,9 @@
       }));
       html += group(def.key, def.label, items);
     }
+    if (!q) {
+      html += `<button class="side-add-cat" id="sideAddCat" type="button" title="新建自定义分类"><span class="nav-ico">${icon("plus")}</span><span class="nav-label">新建分类</span></button>`;
+    }
     sideNav.innerHTML = html;
     translateDOM(sideNav);
   }
@@ -1202,7 +1206,7 @@
         <div class="view-head-text"><h2 data-no-i18n>${esc(cat.name)}</h2><span>${cat.items.length} 个网站 · 拖拽排序，拖到左侧分类可移动</span></div>
         <div class="view-head-actions">
           <button class="btn primary" data-act="add-site" data-cat="${cat.id}">${icon("plus")} 添加网站</button>
-          <button class="btn ghost edit-only" data-act="edit-cat" data-cat="${cat.id}">编辑分类</button>
+          <button class="btn ghost" data-act="edit-cat" data-cat="${cat.id}">编辑分类</button>
         </div>
       </div>
       ${cat.items.length
@@ -1948,18 +1952,36 @@
     catDlg.showModal();
     setTimeout(() => $("fCatName").focus(), 30);
   }
+  function expandCategoryGroup(cat) {
+    const def = CAT_GROUP_DEFS.find((d) => d.match(cat.name));
+    const key = def ? def.key : "life";
+    const set = new Set(state.sidebarCollapsed || []);
+    if (set.has(key)) {
+      set.delete(key);
+      state.sidebarCollapsed = [...set];
+    }
+  }
   $("catForm").addEventListener("submit", (e) => {
     if (e.submitter && e.submitter.value === "cancel") return;
     e.preventDefault();
     const name = $("fCatName").value.trim();
     if (!name) { toast("请填写分类名称"); return; }
+    let created = null;
     if (editingCat) {
       const cat = state.categories.find((c) => c.id === editingCat);
       if (cat) cat.name = name;
     } else {
-      state.categories.push({ id: uid(), name, items: [] });
+      created = { id: uid(), name, items: [] };
+      state.categories.push(created);
     }
     catDlg.close();
+    if (created) {
+      expandCategoryGroup(created);
+      go({ type: "category", catId: created.id });
+      save();
+      toast("分类已创建");
+      return;
+    }
     rerender();
     save();
   });
@@ -3432,7 +3454,7 @@
     if (toolBtn) { toolTab(toolBtn.dataset.tool); return; }
     if (e.target.closest("#quickImportBtn") || e.target.closest("#importBmBtn")) { importFromBrowser(); return; }
     if (e.target.closest("#cmdkBtn")) { openCmdk(""); return; }
-    if (e.target.closest("#addCatBtn")) { openCatDialog(null); return; }
+    if (e.target.closest("#addCatBtn") || e.target.closest("#sideAddCat")) { openCatDialog(null); return; }
     if (e.target.closest("#editBtn")) { setEditing(!editing); return; }
     if (e.target.closest("#menuBtn")) { openMenu(); return; }
   });
