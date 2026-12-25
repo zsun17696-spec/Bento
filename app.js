@@ -131,6 +131,18 @@
     { key: "net", label: "网络", match: (n) => /机场|代理|网络/.test(n) },
     { key: "life", label: "生活", match: () => true },
   ];
+  function allGroupDefs() {
+    return [
+      ...CAT_GROUP_DEFS.map((d) => ({ key: d.key, label: d.label, builtin: true })),
+      ...(state.groups || []).map((g) => ({ key: g.id, label: g.label, builtin: false })),
+    ];
+  }
+  function categoryGroupKey(cat) {
+    const defs = allGroupDefs();
+    if (cat.group && defs.some((d) => d.key === cat.group)) return cat.group;
+    const hit = CAT_GROUP_DEFS.find((d) => d.match(cat.name));
+    return hit ? hit.key : "life";
+  }
 
   function normalizeState(raw) {
     const s = raw && typeof raw === "object" ? raw : {};
@@ -152,6 +164,11 @@
       city: typeof s.city === "string" && s.city.trim() ? s.city.trim() : "北京",
       note: typeof s.note === "string" ? s.note : "",
       sidebarCollapsed: Array.isArray(s.sidebarCollapsed) ? s.sidebarCollapsed.filter((x) => typeof x === "string") : [],
+      groups: Array.isArray(s.groups)
+        ? s.groups
+            .filter((g) => g && typeof g.id === "string" && typeof g.label === "string" && g.label.trim())
+            .map((g) => ({ id: g.id, label: g.label.trim().slice(0, 12) }))
+        : [],
       freqOrder: Array.isArray(s.freqOrder) ? s.freqOrder.filter((x) => typeof x === "string") : [],
       freqHidden: Array.isArray(s.freqHidden) ? s.freqHidden.filter((x) => typeof x === "string") : [],
       categories: Array.isArray(s.categories)
@@ -160,6 +177,7 @@
             .map((c) => ({
               id: typeof c.id === "string" ? c.id : uid(),
               name: String(c.name).slice(0, 20),
+              group: typeof c.group === "string" ? c.group : "",
               items: Array.isArray(c.items)
                 ? c.items.filter((i) => i && typeof i.url === "string").map((i) => ({
                     id: typeof i.id === "string" ? i.id : uid(),
@@ -521,6 +539,9 @@
     "新手引导": "Getting started", "重新查看": "View again", "跳过引导": "Skip tour", "上一步": "Back", "下一步": "Next", "开始使用": "Get started",
     "帮助": "Help", "我的收藏": "My Favorites", "返回首页": "Back to Home",
     "新建自定义分类": "New custom category", "分类已创建": "Category created",
+    "新建大分类": "New group", "大分类名称": "Group name", "例如 学习 / 娱乐 / 工作": "e.g. Study / Fun / Work",
+    "所属大分类": "Group", "自动（按名称归类）": "Auto (by name)", "大分类已创建": "Group created",
+    "请填写大分类名称": "Please enter a group name", "大分类名称已存在": "Group already exists",
     "这是你的个人浏览器主页：把常用网站、待办、便签和工具放在一起，打开浏览器就能直达。": "Your personal browser home: keep favorite sites, todos, notes and tools together for one-click access.",
     "分类整理": "Organized", "网站按分类存放，搜索和侧边栏筛选秒找。": "Sites are grouped by category, with instant search and sidebar filtering.",
     "常用直达": "Frequent shortcuts", "首页常用条，一键打开最常去的网站。": "The Frequent bar on home opens your go-to sites in one click.",
@@ -938,10 +959,10 @@
         `</div>`;
     }
     const collapsed = new Set(state.sidebarCollapsed || []);
-    const group = (key, label, items) => {
-      if (!items.length) return "";
+    const group = (key, label, items, alwaysShow, rawLabel) => {
+      if (!items.length && !alwaysShow) return "";
       return `<div class="nav-group${collapsed.has(key) ? " collapsed" : ""}" data-group="${key}">
-        <button class="nav-group-head" data-act="toggle-group" data-group="${key}"><span class="chev">${icon("chev")}</span><span>${esc(label)}</span><span class="group-count">${items.length}</span></button>
+        <button class="nav-group-head" data-act="toggle-group" data-group="${key}"><span class="chev">${icon("chev")}</span><span${rawLabel ? " data-no-i18n" : ""}>${esc(label)}</span><span class="group-count">${items.length}</span></button>
         <div class="nav-group-items">${items.join("")}</div>
       </div>`;
     };
@@ -958,10 +979,8 @@
       .map((t) => navItemHTML({ viewType: t.view, label: t.label, iconName: t.iconName, count: t.count, active: isActive(t.view) }));
     html += group("tools", "工具", tools);
 
-    for (const def of CAT_GROUP_DEFS) {
-      const cats = state.categories.filter((c) => def.match(c.name) && (!q || c.name.toLowerCase().includes(q)));
-      const remaining = state.categories.filter((c) => !CAT_GROUP_DEFS.slice(0, CAT_GROUP_DEFS.indexOf(def)).some((d) => d.match(c.name)) && (!q || c.name.toLowerCase().includes(q)));
-      const mine = def.key === "life" ? remaining : cats;
+    for (const def of allGroupDefs()) {
+      const mine = state.categories.filter((c) => (!q || c.name.toLowerCase().includes(q)) && categoryGroupKey(c) === def.key);
       const items = mine.map((c) => navItemHTML({
         viewType: "category",
         label: c.name,
@@ -972,10 +991,11 @@
         hue: catHue(c.name),
         rawLabel: true,
       }));
-      html += group(def.key, def.label, items);
+      html += group(def.key, def.label, items, !def.builtin && !q, !def.builtin);
     }
     if (!q) {
       html += `<button class="side-add-cat" id="sideAddCat" type="button" title="新建自定义分类"><span class="nav-ico">${icon("plus")}</span><span class="nav-label">新建分类</span></button>`;
+      html += `<button class="side-add-cat side-add-group" id="sideAddGroup" type="button" title="新建大分类"><span class="nav-ico">${icon("plus")}</span><span class="nav-label">新建大分类</span></button>`;
     }
     sideNav.innerHTML = html;
     translateDOM(sideNav);
@@ -1944,17 +1964,48 @@
       setText(btn, "抓标题");
     }
   });
-  function openCatDialog(cat) {
+  function fillCatGroupSelect(selected) {
+    const sel = $("fCatGroup");
+    if (!sel) return;
+    const defs = allGroupDefs();
+    const L = (s) => (lang === "en" ? trText(s) : s);
+    sel.innerHTML = `<option value="">${esc(L("自动（按名称归类）"))}</option>` +
+      defs.map((d) => `<option value="${esc(d.key)}">${esc(L(d.label))}</option>`).join("");
+    sel.value = selected && defs.some((d) => d.key === selected) ? selected : "";
+  }
+  function openCatDialog(cat, presetGroup) {
     editingCat = cat ? cat.id : null;
     setText($("catDlgTitle"), cat ? "编辑分类" : "新建分类");
     $("fCatName").value = cat ? cat.name : "";
+    fillCatGroupSelect(cat ? cat.group : (presetGroup || ""));
     $("catDeleteBtn").style.display = cat ? "" : "none";
     catDlg.showModal();
     setTimeout(() => $("fCatName").focus(), 30);
   }
+  const groupDlg = $("groupDlg");
+  function openGroupDialog() {
+    $("fGroupName").value = "";
+    translateDOM(groupDlg);
+    groupDlg.showModal();
+    setTimeout(() => $("fGroupName").focus(), 30);
+  }
+  $("groupForm").addEventListener("submit", (e) => {
+    if (e.submitter && e.submitter.value === "cancel") return;
+    e.preventDefault();
+    const label = $("fGroupName").value.trim();
+    if (!label) { toast("请填写大分类名称"); return; }
+    if (allGroupDefs().some((g) => g.label.toLowerCase() === label.toLowerCase())) { toast("大分类名称已存在"); return; }
+    const g = { id: "g-" + uid(), label: label.slice(0, 12) };
+    state.groups = [...(state.groups || []), g];
+    groupDlg.close();
+    const set = new Set(state.sidebarCollapsed || []);
+    if (set.has(g.id)) { set.delete(g.id); state.sidebarCollapsed = [...set]; }
+    renderSidebar();
+    save();
+    toast("大分类已创建");
+  });
   function expandCategoryGroup(cat) {
-    const def = CAT_GROUP_DEFS.find((d) => d.match(cat.name));
-    const key = def ? def.key : "life";
+    const key = categoryGroupKey(cat);
     const set = new Set(state.sidebarCollapsed || []);
     if (set.has(key)) {
       set.delete(key);
@@ -1966,12 +2017,16 @@
     e.preventDefault();
     const name = $("fCatName").value.trim();
     if (!name) { toast("请填写分类名称"); return; }
+    const groupVal = $("fCatGroup") ? $("fCatGroup").value : "";
     let created = null;
     if (editingCat) {
       const cat = state.categories.find((c) => c.id === editingCat);
-      if (cat) cat.name = name;
+      if (cat) {
+        cat.name = name;
+        cat.group = groupVal;
+      }
     } else {
-      created = { id: uid(), name, items: [] };
+      created = { id: uid(), name, items: [], group: groupVal };
       state.categories.push(created);
     }
     catDlg.close();
@@ -1982,6 +2037,8 @@
       toast("分类已创建");
       return;
     }
+    const edited = state.categories.find((c) => c.id === editingCat);
+    if (edited) expandCategoryGroup(edited);
     rerender();
     save();
   });
@@ -3328,7 +3385,7 @@
   });
 
   /* ══════════ global events ══════════ */
-  ["menuDlg", "extDlg", "freqDlg", "accountDlg", "passDlg"].forEach((id) => {
+  ["menuDlg", "extDlg", "freqDlg", "accountDlg", "passDlg", "groupDlg"].forEach((id) => {
     const d = $(id);
     if (d) d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
   });
@@ -3455,6 +3512,7 @@
     if (e.target.closest("#quickImportBtn") || e.target.closest("#importBmBtn")) { importFromBrowser(); return; }
     if (e.target.closest("#cmdkBtn")) { openCmdk(""); return; }
     if (e.target.closest("#addCatBtn") || e.target.closest("#sideAddCat")) { openCatDialog(null); return; }
+    if (e.target.closest("#sideAddGroup")) { openGroupDialog(); return; }
     if (e.target.closest("#editBtn")) { setEditing(!editing); return; }
     if (e.target.closest("#menuBtn")) { openMenu(); return; }
   });

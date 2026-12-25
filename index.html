@@ -133,8 +133,20 @@
   <form class="dlg-body" id="catForm" method="dialog">
     <div class="dlg-title" id="catDlgTitle">新建分类</div>
     <label class="field"><span>分类名称</span><input id="fCatName" required maxlength="20" placeholder="例如 设计" /></label>
+    <label class="field"><span>所属大分类</span><select id="fCatGroup"></select></label>
     <div class="dlg-actions">
       <button class="btn danger" id="catDeleteBtn" type="button">删除分类</button>
+      <button class="btn" value="cancel" formnovalidate>取消</button>
+      <button class="btn primary" value="save">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="groupDlg">
+  <form class="dlg-body" id="groupForm" method="dialog">
+    <div class="dlg-title">新建大分类</div>
+    <label class="field"><span>大分类名称</span><input id="fGroupName" required maxlength="12" placeholder="例如 学习 / 娱乐 / 工作" /></label>
+    <div class="dlg-actions">
       <button class="btn" value="cancel" formnovalidate>取消</button>
       <button class="btn primary" value="save">保存</button>
     </div>
