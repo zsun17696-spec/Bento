@@ -542,6 +542,7 @@
     "新建大分类": "New group", "大分类名称": "Group name", "例如 学习 / 娱乐 / 工作": "e.g. Study / Fun / Work",
     "所属大分类": "Group", "自动（按名称归类）": "Auto (by name)", "大分类已创建": "Group created",
     "请填写大分类名称": "Please enter a group name", "大分类名称已存在": "Group already exists",
+    "新建小分类": "New category", "新建分类或大分类": "New category or group", "在此分组新建分类": "New category in this group",
     "这是你的个人浏览器主页：把常用网站、待办、便签和工具放在一起，打开浏览器就能直达。": "Your personal browser home: keep favorite sites, todos, notes and tools together for one-click access.",
     "分类整理": "Organized", "网站按分类存放，搜索和侧边栏筛选秒找。": "Sites are grouped by category, with instant search and sidebar filtering.",
     "常用直达": "Frequent shortcuts", "首页常用条，一键打开最常去的网站。": "The Frequent bar on home opens your go-to sites in one click.",
@@ -962,7 +963,10 @@
     const group = (key, label, items, alwaysShow, rawLabel) => {
       if (!items.length && !alwaysShow) return "";
       return `<div class="nav-group${collapsed.has(key) ? " collapsed" : ""}" data-group="${key}">
-        <button class="nav-group-head" data-act="toggle-group" data-group="${key}"><span class="chev">${icon("chev")}</span><span${rawLabel ? " data-no-i18n" : ""}>${esc(label)}</span><span class="group-count">${items.length}</span></button>
+        <div class="nav-group-head">
+          <button class="nav-group-toggle" type="button" data-act="toggle-group" data-group="${key}"><span class="chev">${icon("chev")}</span><span${rawLabel ? " data-no-i18n" : ""}>${esc(label)}</span><span class="group-count">${items.length}</span></button>
+          <button class="group-add" type="button" data-add-cat-group="${key}" title="在此分组新建分类" aria-label="在此分组新建分类">${icon("plus")}</button>
+        </div>
         <div class="nav-group-items">${items.join("")}</div>
       </div>`;
     };
@@ -979,6 +983,9 @@
       .map((t) => navItemHTML({ viewType: t.view, label: t.label, iconName: t.iconName, count: t.count, active: isActive(t.view) }));
     html += group("tools", "工具", tools);
 
+    if (!q) {
+      html += `<div class="side-cat-head"><span class="side-cat-title">分类</span><button class="side-cat-add" id="sideAddCat" type="button" title="新建分类或大分类" aria-label="新建分类或大分类">${icon("plus")}</button></div>`;
+    }
     for (const def of allGroupDefs()) {
       const mine = state.categories.filter((c) => (!q || c.name.toLowerCase().includes(q)) && categoryGroupKey(c) === def.key);
       const items = mine.map((c) => navItemHTML({
@@ -992,10 +999,6 @@
         rawLabel: true,
       }));
       html += group(def.key, def.label, items, !def.builtin && !q, !def.builtin);
-    }
-    if (!q) {
-      html += `<button class="side-add-cat" id="sideAddCat" type="button" title="新建自定义分类"><span class="nav-ico">${icon("plus")}</span><span class="nav-label">新建分类</span></button>`;
-      html += `<button class="side-add-cat side-add-group" id="sideAddGroup" type="button" title="新建大分类"><span class="nav-ico">${icon("plus")}</span><span class="nav-label">新建大分类</span></button>`;
     }
     sideNav.innerHTML = html;
     translateDOM(sideNav);
@@ -2695,6 +2698,38 @@
     if (menuDlg.open) menuDlg.close();
     openOnboarding();
   });
+  const sideAddMenu = $("sideAddMenu");
+  function hideSideAddMenu() {
+    if (sideAddMenu) sideAddMenu.classList.add("hidden");
+  }
+  function openSideAddMenu(anchor) {
+    if (!sideAddMenu || !anchor) return;
+    translateDOM(sideAddMenu);
+    sideAddMenu.classList.remove("hidden");
+    const r = anchor.getBoundingClientRect();
+    const mw = sideAddMenu.offsetWidth || 150;
+    const mh = sideAddMenu.offsetHeight || 80;
+    let left = r.left;
+    let top = r.bottom + 6;
+    if (left + mw > innerWidth - 8) left = innerWidth - mw - 8;
+    if (top + mh > innerHeight - 8) top = r.top - mh - 6;
+    sideAddMenu.style.left = Math.max(8, left) + "px";
+    sideAddMenu.style.top = Math.max(8, top) + "px";
+  }
+  if (sideAddMenu) {
+    sideAddMenu.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-side-add]");
+      if (!btn) return;
+      hideSideAddMenu();
+      if (btn.dataset.sideAdd === "cat") openCatDialog(null);
+      else openGroupDialog();
+    });
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#sideAddMenu") && !e.target.closest("#sideAddCat")) hideSideAddMenu();
+  });
+  window.addEventListener("resize", hideSideAddMenu);
+  document.addEventListener("scroll", hideSideAddMenu, true);
   function exportData() {
     const payload = { ...state, exportedAt: new Date().toISOString() };
     download(`bento-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2));
@@ -3390,6 +3425,8 @@
     if (d) d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
   });
   document.addEventListener("click", (e) => {
+    const groupAdd = e.target.closest("[data-add-cat-group]");
+    if (groupAdd) { openCatDialog(null, groupAdd.dataset.addCatGroup); return; }
     const viewBtn = e.target.closest('[data-view]');
     if (viewBtn && viewBtn.closest("#sideNav")) {
       const t = viewBtn.dataset.view;
@@ -3511,8 +3548,13 @@
     if (toolBtn) { toolTab(toolBtn.dataset.tool); return; }
     if (e.target.closest("#quickImportBtn") || e.target.closest("#importBmBtn")) { importFromBrowser(); return; }
     if (e.target.closest("#cmdkBtn")) { openCmdk(""); return; }
-    if (e.target.closest("#addCatBtn") || e.target.closest("#sideAddCat")) { openCatDialog(null); return; }
-    if (e.target.closest("#sideAddGroup")) { openGroupDialog(); return; }
+    if (e.target.closest("#addCatBtn")) { openCatDialog(null); return; }
+    if (e.target.closest("#sideAddCat")) {
+      const m = $("sideAddMenu");
+      if (m && !m.classList.contains("hidden")) hideSideAddMenu();
+      else openSideAddMenu(e.target.closest("#sideAddCat"));
+      return;
+    }
     if (e.target.closest("#editBtn")) { setEditing(!editing); return; }
     if (e.target.closest("#menuBtn")) { openMenu(); return; }
   });
@@ -3551,6 +3593,7 @@
     if (meta && e.key.toLowerCase() === "e") { e.preventDefault(); setEditing(!editing); return; }
     if (e.key === "/" && !typing) { e.preventDefault(); searchInput.focus(); searchInput.select(); return; }
     if (e.key === "Escape") {
+      hideSideAddMenu();
       if (document.activeElement === searchInput) { searchInput.value = ""; searchActive = -1; applySearchFilter(); paintSearchNav(); searchInput.blur(); }
       if (document.activeElement === sideFilter) { sideFilter.value = ""; sideQuery = ""; renderSidebar(); sideFilter.blur(); }
       document.querySelectorAll("dialog[open]").forEach((d) => d.close());
