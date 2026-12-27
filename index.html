@@ -25,7 +25,7 @@
     </div>
     <nav class="side-nav" id="sideNav" aria-label="导航"></nav>
     <div class="side-foot">
-      <button class="side-user" id="userBtn" type="button" title="账号"><span class="side-avatar" id="sideAvatar">L</span><span id="sideName">guest</span></button>
+      <button class="side-user" id="userBtn" type="button" title="账号"><span class="side-avatar" id="sideAvatar">G</span><span id="sideName">访客</span></button>
       <button class="side-link" id="extSideLink" type="button" title="下载 Chrome 扩展" aria-label="下载 Chrome 扩展">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/></svg>
       </button>
@@ -41,39 +41,57 @@
 
   <main class="content">
     <header class="toolbar">
-      <button class="toolbar-btn mobile-only" id="sidebarToggle" title="菜单" aria-label="打开导航">
+      <button class="toolbar-btn mobile-only" id="sidebarToggle" aria-controls="sidebar" aria-expanded="false" title="菜单" aria-label="打开导航">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
       </button>
       <div class="toolbar-title" id="viewTitle">首页</div>
       <div class="toolbar-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
-        <input id="search" type="text" autocomplete="off" spellcheck="false" data-attr-manual placeholder="搜索网站，或输入关键词用必应搜索" aria-label="搜索" />
+        <input id="search" type="text" autocomplete="off" spellcheck="false" data-attr-manual placeholder="搜索书签或网页" enterkeyhint="search" aria-label="搜索" />
         <span class="search-nav-hint hidden" id="searchHint" title="Ctrl+Enter 用搜索引擎搜索"></span>
-        <button class="engine" id="engineBtn" title="切换默认搜索引擎">
+        <button class="engine" id="engineBtn" type="button" aria-expanded="false" aria-controls="engineMenu" title="切换默认搜索引擎">
           <span id="engineLabel">必应</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 10 5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
+      <div id="engineMenu" class="toolbar-popup hidden" role="group" aria-label="切换默认搜索引擎"></div>
       <div class="toolbar-actions">
-        <button class="tool-pill" id="quickImportBtn" title="导入浏览器书签（本地一键扫描，或选择 HTML / Bookmarks 文件）">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/></svg>
-          <span>导入书签</span>
+        <button class="toolbar-btn add-site-btn" id="addSiteBtn" type="button" data-act="add-site" title="添加网站" aria-label="添加网站">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+          <span>添加网站</span>
         </button>
-        <button class="toolbar-btn" id="cmdkBtn" title="命令面板 (Ctrl+K)" aria-label="命令面板">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m8 9.5 2 2-2 2M12.5 13.5H16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <button class="toolbar-btn mobile-only" id="moreBtn" type="button" aria-label="更多操作" aria-expanded="false" aria-controls="moreMenu">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
         </button>
-        <button class="toolbar-btn" id="addCatBtn" title="新建分类" aria-label="新建分类">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
-        </button>
-        <button class="toolbar-btn" id="editBtn" title="编辑模式 (Ctrl+E)" aria-label="编辑模式">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 16-.8 4.8L8 20 19 9a2.1 2.1 0 0 0-3-3L4 16Z" stroke-linejoin="round"/><path d="m14.5 6.5 3 3" stroke-linecap="round"/></svg>
-        </button>
-        <button class="toolbar-btn lang-btn" id="langBtn" data-attr-manual title="切换中英文" aria-label="切换中英文">
-          <span id="langLabel">EN</span>
-        </button>
-        <button class="toolbar-btn" id="themeBtn" data-attr-manual title="切换深浅色" aria-label="切换深浅色">
-          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linejoin="round"/></svg>
-        </button>
+        <div id="moreMenu" class="toolbar-secondary">
+          <button class="tool-pill" id="quickImportBtn" title="导入浏览器书签（本地一键扫描，或选择 HTML / Bookmarks 文件）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/></svg>
+            <span>导入书签</span>
+          </button>
+          <button class="toolbar-btn" id="customHomeBtn" type="button" title="自定义首页" aria-label="自定义首页">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h4m5 0h7M4 17h8m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+            <span class="mobile-label">自定义首页</span>
+          </button>
+          <button class="toolbar-btn" id="cmdkBtn" title="命令面板 (Ctrl+K)" aria-label="命令面板">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m8 9.5 2 2-2 2M12.5 13.5H16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="mobile-label">命令面板</span>
+          </button>
+          <button class="toolbar-btn" id="addCatBtn" title="新建分类" aria-label="新建分类">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            <span class="mobile-label">新建分类</span>
+          </button>
+          <button class="toolbar-btn" id="editBtn" title="编辑模式 (Ctrl+E)" aria-label="编辑模式">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 16-.8 4.8L8 20 19 9a2.1 2.1 0 0 0-3-3L4 16Z" stroke-linejoin="round"/><path d="m14.5 6.5 3 3" stroke-linecap="round"/></svg>
+            <span class="mobile-label" id="editLabel">编辑模式</span>
+          </button>
+          <button class="toolbar-btn lang-btn" id="langBtn" data-attr-manual title="切换中英文" aria-label="切换中英文">
+            <span id="langLabel">EN</span><span class="mobile-label">切换中英文</span>
+          </button>
+          <button class="toolbar-btn" id="themeBtn" data-attr-manual title="切换深浅色" aria-label="切换深浅色">
+            <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linejoin="round"/></svg>
+            <span class="mobile-label">切换深浅色</span>
+          </button>
+        </div>
       </div>
     </header>
     <div class="view-scroll" id="viewScroll">
@@ -98,7 +116,7 @@
       <label class="field"><span>用户名</span><input id="authName" required maxlength="16" placeholder="例如 guest" autocomplete="username" /></label>
       <label class="field"><span>密码</span><input id="authPass" type="password" required maxlength="64" placeholder="至少 4 位" autocomplete="current-password" /></label>
       <label class="field hidden" id="authPass2Field"><span>确认密码</span><input id="authPass2" type="password" maxlength="64" placeholder="再输入一次" autocomplete="new-password" /></label>
-      <label class="auth-carry hidden" id="authCarryField"><input type="checkbox" id="authCarry" checked /><span>将本机现有收藏带入新账号</span></label>
+      <label class="auth-carry hidden" id="authCarryField"><input type="checkbox" id="authCarry" /><span>将本机现有收藏带入新账号</span></label>
       <div class="auth-msg" id="authMsg" role="alert"></div>
       <button class="btn primary auth-submit" id="authSubmit" type="submit">登录</button>
     </form>
@@ -122,6 +140,7 @@
       </div>
     </label>
     <label class="field"><span>分类</span><select id="fCat"></select></label>
+    <label class="auth-carry" id="fPinRow"><input id="fPin" type="checkbox" /><span>固定到首页常用</span></label>
     <div class="dlg-actions">
       <button class="btn" value="cancel" formnovalidate>取消</button>
       <button class="btn primary" id="siteSaveBtn" value="save">保存</button>
@@ -161,7 +180,8 @@
     </div>
     <div class="freq-pick-list" id="freqPickList"></div>
     <div class="dlg-actions">
-      <button class="btn" id="freqClose" type="button">完成</button>
+      <button class="btn" id="freqCreate" type="button">新建网站</button>
+      <button class="btn primary" id="freqClose" type="button">完成</button>
     </div>
   </div>
 </dialog>
@@ -263,7 +283,7 @@
           <div class="ob-mock-tile add"><i>+</i><span>添加常用</span></div>
         </div>
         <ul class="ob-list">
-          <li><b>常用条</b>：点「＋ 添加常用」挑网站，可拖拽排序，悬停 × 移除。</li>
+          <li><b>常用条</b>：点「管理」选择常用网站，拖拽调整顺序，在管理模式下移除。</li>
           <li><b>编辑模式</b>：按 Ctrl E 添加或编辑网站与分类，拖拽整理位置。</li>
           <li><b>侧边栏筛选</b>：输入关键词，快速定位网站或分类。</li>
         </ul>
@@ -434,6 +454,11 @@
         <span class="hint">替换当前数据</span>
       </button>
       <input type="file" id="jsonFile" accept=".json" class="hidden" />
+      <button class="menu-item hidden" id="restoreBackupBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1.3 6M4 5v5h5M12 8v4l3 2"/></svg>
+        恢复上次替换前的数据
+        <span class="hint">仅此浏览器</span>
+      </button>
       <button class="menu-item" id="reloadPresetBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7" stroke-linecap="round"/><path d="M20 4v7h-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
         重新导入书签预设
@@ -462,12 +487,14 @@
 
     <div class="dlg-section">
       <h4>GitHub 同步</h4>
+      <div class="sync-note">上传包含书签、便签、待办、访问记录和偏好设置。建议使用你自己的私有仓库。</div>
       <div class="sync-grid">
         <input id="syncRepo" placeholder="owner/repo" autocomplete="off" />
         <input id="syncBranch" placeholder="分支，如 main" autocomplete="off" />
         <input id="syncPath" placeholder="文件路径，如 bento-data.json" autocomplete="off" />
         <input id="syncToken" type="password" placeholder="GitHub Token（contents 读写权限）" autocomplete="off" />
       </div>
+      <label class="auth-carry"><input id="syncBookmarksOnly" type="checkbox" /><span>仅上传书签</span></label>
       <div class="tool-row">
         <button class="btn primary" id="syncPush">上传到仓库</button>
         <button class="btn" id="syncPull">从仓库拉取</button>
@@ -517,7 +544,7 @@
   <button type="button" data-side-add="group"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2h7A1.5 1.5 0 0 1 20 9.5v8A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-10Z" stroke-linejoin="round"/><path d="M12 11v5M9.5 13.5h5" stroke-linecap="round"/></svg><span>新建大分类</span></button>
 </div>
 <div class="ctx-menu hidden" id="ctxMenu" role="menu"></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="./app.js"></script>
 </body>
