@@ -2,6 +2,9 @@
 _archive/
 .tmp-test/
 node_modules/
+/Bento-Discover.html
+/Bento-Workspace.html
+/bento-catalog-update*.json
 scripts/bookmarks-report.txt
 *.log
 .DS_Store

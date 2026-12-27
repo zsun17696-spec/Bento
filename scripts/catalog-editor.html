@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bento · 本地公共清单编辑器</title>
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+:root { color-scheme:light; --ink:#1a2342; --muted:#586482; --accent:#4e52be; --line:#dce1ef; --card:#fff; --soft:#eef0fc; --bg:#f4f6fc; font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif }
+@media(prefers-color-scheme:dark){:root {color-scheme:dark;--ink:#f1f3ff;--muted:#b1b9d8;--accent:#b7bcff;--line:#333952;--card:#191e36;--soft:#292f51;--bg:#0b1128}}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1200px;color:var(--ink);background:var(--bg);padding:0 28px 30px}
+button,input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:inherit;background:var(--card);min-width:0}
+button{cursor:pointer;font-weight:550}
+button:hover{color:var(--accent);border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.primary{background:var(--accent);color:var(--card);border-color:transparent}
+.primary:hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink));color:var(--card)}
+header,.row,footer,header strong,.line{display:flex;align-items:center;gap:12px}
+header {padding-block:24px}
+header strong{font-size:24px;letter-spacing:-.04em}
+header img{border-radius:9px}
+header span{background:var(--soft);border-radius:7px;font-size:12px;color:var(--accent);padding:3px 10px}
+.push{margin-left:auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:25px}h2{font-size:18px}
+p,small{color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(420px,1.3fr);gap:20px;margin-top:23px;align-items:start}
+section{background:var(--card);border-radius:20px;border:1px solid var(--line);padding:22px}
+label{display:grid;gap:6px;margin-block:13px;font-size:13.5px;font-weight:550}
+label input, label textarea,label select{font-weight:400}
+.line label{flex:1;min-width:0;margin-block:0}
+label[for=featured]{display:flex;align-items:center;gap:7px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+textarea{resize:vertical;min-height:67px}
+#filter{width:100%;margin:15px 0 6px}
+#items{max-height:clamp(340px,60vh,750px);overflow:auto;scrollbar-width:thin;padding:4px}
+.entry{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;text-align:left;border-color:transparent;min-height:65px}
+.entry.active{color:var(--accent);background:var(--soft)}
+.entry:hover{border-color:var(--line)}
+.mark{display:grid;place-items:center;width:39px;height:39px;flex:none;border-radius:11px;color:white;font-weight:700}
+.entry span:not(.mark){min-width:0}
+.entry small,.entry b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry small{font-size:12px;font-weight:400}
+.entry em{flex:none;font-size:12px;color:var(--accent);font-style:normal}
+#remove{color:#cc4356}
+#status{min-height:24px;color:var(--accent);font-size:13px;margin-bottom:10px}
+#status.error{color:#dc565a}
+[hidden]{display:none!important}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}summary{color:var(--accent);cursor:pointer}
+details textarea,details select{width:100%;margin-top:10px}
+footer{margin-top:18px;color:var(--muted);font-size:13px;align-items:baseline}
+code{color:var(--accent)}
+@media(max-width:865px){main{grid-template-columns:1fr}body{padding-inline:14px}#items{max-height:255px}header{flex-wrap:wrap}header strong{font-size:20px}section{padding:16px}header span{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <strong><img src="../icons/icon-192.png" width="34" height="34" alt="">Bento</strong>
+  <span>本地编辑</span>
+  <small class="push" id="changes" aria-live="polite"></small>
+  <button id="download" class="primary" disabled>导出更新文件</button>
+</header>
+<h1>公共工具清单</h1>
+<p>这里维护的是所有访客都能看到的工具。修改先留在本页，导出文件并在本机应用后才会更新项目。</p>
+<main>
+<section>
+  <div class="row"><h2 id="count">当前工具</h2><button class="push" type="button" id="newTool">＋ 新工具</button></div>
+  <input id="filter" placeholder="筛选名称、域名或分类" type="search" aria-label="筛选当前工具">
+  <div id="items"></div>
+</section>
+<section>
+  <h2 id="mode">添加新工具</h2>
+  <form id="edit">
+    <label>公开网址<input required id="url" autocomplete="off" maxlength="2048" placeholder="https://example.com/"></label>
+    <div class="line">
+      <label>工具名称<input required maxlength="60" id="name" autocomplete="off" placeholder="网站名称"></label>
+      <label>分类<select id="category"></select></label>
+    </div>
+    <label>一句话介绍<input required maxlength="100" id="description" placeholder="用它能完成什么？建议控制在 30 字内"></label>
+    <label>英文介绍（可选）<input maxlength="160" id="english" placeholder="留空时沿用中文介绍"></label>
+    <label for="featured"><input type="checkbox" id="featured">列入编辑精选，优先展示</label>
+    <p id="status" role="status"></p>
+    <div class="row">
+      <button class="primary" type="submit" id="keep">加入清单</button>
+      <button type="button" id="cancel">重置表单</button>
+      <button type="button" id="remove" class="push" hidden>移出清单</button>
+    </div>
+  </form>
+  <details>
+    <summary>从工作区分享码挑选网址</summary>
+    <textarea id="code" aria-label="分享码" placeholder="粘贴 Bento 分享码或分享链接"></textarea>
+    <select id="candidates" aria-label="挑选单个网站"><option value="">先粘贴分享内容</option></select>
+    <p>只会填入你选中的网站。请核对网址，移除账号标识和私有路径。</p>
+  </details>
+</section>
+</main>
+<footer><p>导出后，将 JSON 文件拖到项目根目录中的 <code>update-catalog.cmd</code> 上。脚本会备份旧清单并更新本地目录和预览，公开发布需要单独操作。请只应用自己导出的文件。</p></footer>
+<script src="../catalog.js"></script>
+<script src="../transfer.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {tools,featured,categories,templates} = BentoCatalog;
+const base = structuredClone({tools,featured});
+const colors = {ai:"#6750c8",office:"#2767ce",dev:"#147765",design:"#9e409d",learn:"#895b34"};
+const title = $("name"), link = $("url");
+let activeID = "", unsaved = false;
+function status(text,err=false){$("status").textContent=text;$("status").classList.toggle("error",err)}
+for(const g of categories) $("category").add(new Option(g.name,g.id));
+function render(){
+  const q = $("filter").value.trim().toLowerCase();
+  $("items").replaceChildren();
+  let visible = 0;
+  for (const tool of [...tools].reverse()){
+    const category = categories.find(g=>g.id===tool.category).name;
+    const host = new URL(tool.url).hostname;
+    if(q && ![tool.name,host,category].join(" ").toLowerCase().includes(q)) continue;
+    visible++;
+    const row = document.createElement("button");
+    row.className="entry"+(tool.id===activeID?" active":"");
+    row.innerHTML='<span class="mark"></span><span><b></b><small></small></span><em class="push"></em>';
+    row.querySelector(".mark").textContent=tool.mark;
+    row.querySelector(".mark").style.background=tool.color;
+    row.querySelector("b").textContent=tool.name;
+    row.querySelector("small").textContent=host+" · "+category;
+    if(featured.includes(tool.id)) row.querySelector("em").textContent="精选";
+    row.onclick=()=>load(tool);
+    $("items").append(row);
+  }
+  $("count").textContent="当前工具 · "+visible+" / "+tools.length;
+  const changed=JSON.stringify({tools,featured})!==JSON.stringify(base);
+  $("download").disabled=!changed;
+  $("changes").textContent=changed?"有待导出的修改":"与本地清单一致";
+}
+function load(tool){
+  $("edit").reset();
+  activeID=tool?.id || "";
+  $("mode").textContent=tool?"编辑工具":"添加新工具";
+  $("keep").textContent=tool?"保存到清单":"加入清单";
+  $("remove").hidden=!tool;
+  const required=templates.filter(t=>t.tools.includes(activeID)).map(t=>t.name);
+  $("remove").disabled=!!required.length;
+  if(tool){
+    title.value=tool.name;
+    link.value=tool.url;
+    $("category").value=tool.category;
+    $("featured").checked=featured.includes(activeID);
+    $("description").value=tool.description;
+    $("english").value=tool.en===tool.description?"":tool.en;
+  }
+  status(required.length?"使用此工具的模板有「"+required.join("、")+"」。如需移除，请先调整模板。":"");
+  render();
+}
+function makeId(url){
+  const slug=new URL(url).hostname.replace(/^www\./,"").replace(/[^a-z0-9-]/g,"-").slice(0,48);
+  let id=slug;
+  for(let n=2;tools.some(i=>i.id===id);n++) id=slug+"-"+n;
+  return id;
+}
+$("edit").onsubmit=e=>{
+  e.preventDefault();
+  const raw=link.value.trim();
+  const address=BentoTransfer.cleanLink(/^[a-z][a-z0-9+.-]*:/i.test(raw)?raw:"https://"+raw);
+  if(!address||BentoTransfer.sharingRisk(address)||/^[\d.]+$/.test(new URL(address).hostname)){
+    status("请填写不含参数、锚点或登录信息的公开 HTTPS 网址。",true);
+    return;
+  }
+  if(tools.some(i=>i.id!==activeID && new URL(i.url).href===address)){status("清单里已有这个网址。",true);return}
+  const name=title.value.trim(),category=$("category").value,description=$("description").value.trim();
+  if(!name||!description){status("请输入工具名称和一句话介绍。",true);return}
+  const old=tools.find(i=>i.id===activeID);
+  const id=activeID||makeId(address);
+  const mark=old?.name===name?old.mark:Array.from(name)[0].toUpperCase();
+  const color=old?.category===category?old.color:colors[category];
+  const next={id,category,name,url:address,mark,color,description,en:$("english").value.trim()||description};
+  if(old)tools[tools.indexOf(old)]=next;
+  else tools.push(next);
+  if($("featured").checked&&!featured.includes(id))featured.unshift(id);
+  if(!$("featured").checked&&featured.includes(id))featured.splice(featured.indexOf(id),1);
+  $("filter").value="";
+  load(next);
+  unsaved=true;
+  status("已保留在本页。完成后请导出更新文件。");
+};
+$("remove").onclick=()=>{
+  const i=tools.findIndex(t=>t.id===activeID);
+  if(i<0||templates.some(t=>t.tools.includes(activeID)))return;
+  if(!confirm("从公开清单中移除「"+tools[i].name+"」？个人收藏会保留。"))return;
+  tools.splice(i,1);
+  if(featured.includes(activeID))featured.splice(featured.indexOf(activeID),1);
+  unsaved=true;
+  load(null);
+  status("已从本页清单移除。");
+};
+$("download").onclick=()=>{
+  const text=JSON.stringify({type:"bento.catalog.v1",base,tools,featured},null,2);
+  const href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+  const a=document.createElement("a");a.href=href;a.download="bento-catalog-update.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(href),3000);
+  unsaved=false;
+  status("已生成更新文件。将它拖到 update-catalog.cmd 上应用到本地项目。");
+};
+$("newTool").onclick=()=>{load(null);link.focus()};
+$("cancel").onclick=()=>load(tools.find(t=>t.id===activeID));
+$("filter").oninput=render;
+$("code").oninput=()=>{
+  const group=BentoTransfer.unpack($("code").value);
+  const sel=$("candidates");
+  sel.replaceChildren(new Option(group?"选择一个网址":"未读到有效分享内容",""));
+  if(!group)return;
+  group.links.forEach((r,i)=>sel.add(new Option(r.title+" · "+new URL(r.url).hostname,String(i))));
+  sel.onchange=()=>{
+    if(!sel.value)return;
+    const item=group.links[sel.value];
+    load(null);
+    link.value=item.url;
+    title.value=item.title.slice(0,60);
+    $("description").focus();
+  };
+};
+window.addEventListener("beforeunload",e=>{if(unsaved){e.preventDefault();e.returnValue=""}});
+render();
+</script></body></html>

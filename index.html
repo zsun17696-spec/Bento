@@ -5,12 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark light" />
 <meta name="theme-color" content="#05060a" />
-<title>Bento · 我的工具台</title>
+<title>Bento 工具导航与个人工作台 · 书签管理、AI 与效率工具</title>
+<meta name="description" content="在 Bento 发现 AI、办公、开发、设计和学习工具。按需收藏网站，组合工作区，集中管理书签、待办和便签。无需登录即可使用。" />
+<link rel="canonical" href="https://zsun17696-spec.github.io/Bento/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bento" />
+<meta property="og:locale" content="zh_CN" />
+<meta property="og:title" content="Bento 工具导航与个人工作台" />
+<meta property="og:description" content="发现好用的工具，搭建自己的工作台。支持工作区模板、快捷收藏和分享。" />
+<meta property="og:url" content="https://zsun17696-spec.github.io/Bento/" />
+<meta property="og:image" content="https://zsun17696-spec.github.io/Bento/icons/bento-social.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Bento 工具导航与个人工作台" />
+<meta name="twitter:card" content="summary_large_image" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"Bento","alternateName":"Bento 工具导航与个人工作台","url":"https://zsun17696-spec.github.io/Bento/","inLanguage":"zh-CN"}
+</script>
 <link rel="icon" type="image/png" href="./icons/icon-192.png" />
 <link rel="apple-touch-icon" href="./icons/icon-192.png" />
 <link rel="stylesheet" href="./styles.css" />
+<link rel="stylesheet" href="./desk.css" />
+<link rel="stylesheet" href="./directory.css" />
 </head>
 <body>
+<noscript>
+  <main style="padding:2rem;position:fixed;inset:0;z-index:1000;background:#13192e;color:white">
+    <h1>Bento 工具导航与个人工作台</h1>
+    <p>开启 JavaScript 可保存书签、管理待办和创建工作区。</p>
+    <p><a href="./explore/" style="color:#b9c9ff;text-decoration:underline">直接浏览 AI、办公、开发、设计与学习工具目录</a></p>
+  </main>
+</noscript>
 <div class="wallpaper" id="wallpaper"></div>
 <div class="orbs" id="orbs"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
 
@@ -18,6 +43,11 @@
   <aside class="sidebar" id="sidebar">
     <div class="titlebar" id="titlebar">
       <button class="side-brand" id="brandHomeBtn" type="button" title="返回首页" aria-label="返回首页"><b>Bento</b><small>我的工具台</small></button>
+      <button class="sidebar-collapse" id="sidebarCollapseBtn" type="button" data-attr-manual aria-controls="sideNav" aria-expanded="true" aria-label="收起侧边栏" aria-keyshortcuts="Control+\ Meta+\">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="rail-arrow" d="m16.5 9.5-2.5 2.5 2.5 2.5"/>
+        </svg>
+      </button>
     </div>
     <div class="side-filter">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
@@ -48,6 +78,10 @@
       <div class="toolbar-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
         <input id="search" type="text" autocomplete="off" spellcheck="false" data-attr-manual placeholder="搜索书签或网页" enterkeyhint="search" aria-label="搜索" />
+        <kbd class="search-key desktop-ui" aria-hidden="true">/</kbd>
+        <button class="clear-search desktop-ui" id="clearSearch" type="button" title="清空搜索" aria-label="清空搜索">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
         <span class="search-nav-hint hidden" id="searchHint" title="Ctrl+Enter 用搜索引擎搜索"></span>
         <button class="engine" id="engineBtn" type="button" aria-expanded="false" aria-controls="engineMenu" title="切换默认搜索引擎">
           <span id="engineLabel">必应</span>
@@ -74,7 +108,7 @@
           </button>
           <button class="toolbar-btn" id="cmdkBtn" title="命令面板 (Ctrl+K)" aria-label="命令面板">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m8 9.5 2 2-2 2M12.5 13.5H16" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="mobile-label">命令面板</span>
+            <span class="mobile-label">命令面板</span><kbd class="desktop-ui" aria-hidden="true">Ctrl K</kbd>
           </button>
           <button class="toolbar-btn" id="addCatBtn" title="新建分类" aria-label="新建分类">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
@@ -99,6 +133,55 @@
     </div>
   </main>
 </div>
+
+<template id="clockLandscape">
+  <div class="clock-scene desktop-ui" aria-hidden="true">
+    <svg viewBox="0 0 440 240" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="distantRidge" x1="0" y1="0" x2=".2" y2="1">
+          <stop stop-color="#7477c4"/><stop offset="1" stop-color="#574e91"/>
+        </linearGradient>
+        <linearGradient id="lake" x1=".15" y1="0" x2=".86" y2=".1">
+          <stop stop-color="#53538b"/><stop offset=".64" stop-color="#918ad9"/><stop offset=".91" stop-color="#f5bdaf"/><stop offset="1" stop-color="#a090d4"/>
+        </linearGradient>
+        <linearGradient id="nearRidge" x1="0" y1="0" x2=".8" y2="1">
+          <stop stop-color="#373868"/><stop offset="1" stop-color="#151a3c"/>
+        </linearGradient>
+        <path id="fir" d="M0 -32 -4 -22 -2 -23 -6 -15 -3 -16 -8 -7 -4 -9 -9 -1 9 -1 4 -10 8 -8 3 -17 6 -15 2 -23 4 -22Z"/>
+        <g id="grove">
+          <use href="#fir" transform="translate(1 0) scale(.34 .64)"/>
+          <use href="#fir" transform="translate(6 1) scale(.4 .39)"/>
+          <use href="#fir" transform="translate(11 1) scale(.47 .83)"/>
+          <use href="#fir" transform="translate(19 2) scale(.47 .55)"/>
+          <use href="#fir" transform="translate(24 1) scale(.39 .65)"/>
+        </g>
+      </defs>
+      <g fill="#fff" opacity=".8">
+        <circle cx="212" cy="22" r=".9"/><circle cx="254" cy="62" r="1.1"/><circle cx="283" cy="15" r=".8"/>
+        <circle cx="399" cy="46" r="1"/><circle cx="302" cy="74" r=".9"/><circle cx="381" cy="12" r=".9"/>
+        <path d="m237 38 1-4 1 4 4 1-4 1-1 4-1-4-4-1ZM372 27l.7-3 .7 3 3 .7-3 .7-.7 3-.7-3-3-.7Z"/>
+      </g>
+      <path fill="#ffe3db" opacity=".31" d="M198 91q47-3 58-6l26 1 19 3-53 2zm146-8 31-5 34 2 31-10v11z"/>
+      <path fill="url(#distantRidge)" d="M0 106l110-4 40 10 41-28 8 1 21-16 26 21 10 3 14 12 21 7 20-12 8-1 17-14 8 4 17-10 11-5 24-24 10 7 19 19 15 5v86H0Z"/>
+      <path fill="#d5cefa" opacity=".63" d="M189 87l10-2 21-16 26 21-11-5-1 4-12-12-2 7-6-6-11 10-4-1-19 8zm175-9 8-4 24-24 10 7 19 19-16-11-3 4-10-13-8 14-2-7-8 10-5 1z"/>
+      <path fill="#45467d" d="M128 133l59-34 10 2 28-13 24 13 22 5 29 15 22 1 16 7 18-17 14 1 31-18 39 9v60H128Z"/>
+      <path fill="#343967" d="M89 95l36-2 11 10 26-4 12 11 20-1 24 10 28-1 31 13 18 3 14 6 14-2 20-3 15-10 17 2 29-17 36-9v53H89Z"/>
+      <path fill="url(#lake)" d="M134 144h306v72H134z"/>
+      <path fill="none" stroke="#ffe2cb" stroke-linecap="round" opacity=".78" d="M322 146h36m-43 3h29m-12 3h24m-39 2h23m-21 3h10m12 1h27m-45 3h31m-19 3h23m-92-13h29m-18 3h24m-4 5h12m58-9h15"/>
+      <path fill="#292d58" d="M440 93l-21 20-20 4-22 18-14 1-21 8h98zM0 109h151l38 15 20 2 26 12 39 2 14 4H0Z"/>
+      <g fill="#282e55">
+        <use href="#grove" transform="translate(395 124) scale(.7)"/><use href="#grove" transform="translate(413 117)"/>
+        <use href="#grove" transform="translate(370 139) scale(.58)"/><use href="#grove" transform="translate(381 133) scale(.65)"/>
+      </g>
+      <path fill="url(#nearRidge)" d="M0 135l125-19 84 22 57 16 21 1 43 12 27-4 24-13 28-4 31-15v109H0Z"/>
+      <g fill="#1c2044">
+        <use href="#grove" transform="translate(380 162)"/><use href="#grove" transform="translate(397 159) scale(1.2 1.35)"/>
+        <use href="#grove" transform="translate(421 152) scale(1.4 1.94)"/><use href="#grove" transform="translate(350 168) scale(.9 .73)"/>
+      </g>
+      <path fill="#191e41" d="M0 164l205-35 36 13 50 24 33 6 33-9 42-13 41-3v93H0Z"/>
+    </svg>
+  </div>
+</template>
 
 <button class="update-pill hidden" id="updatePill">新版本已就绪 · 点击刷新</button>
 
@@ -128,7 +211,7 @@
 </div>
 
 
-<dialog id="siteDlg">
+<dialog id="siteDlg" aria-labelledby="siteDlgTitle">
   <form class="dlg-body" id="siteForm" method="dialog">
     <div class="dlg-title" id="siteDlgTitle">添加网站</div>
     <label class="field"><span>名称</span><input id="fTitle" required maxlength="60" placeholder="例如 GitHub" /></label>
@@ -140,34 +223,35 @@
       </div>
     </label>
     <label class="field"><span>分类</span><select id="fCat"></select></label>
+    <label class="auth-carry hidden" id="fSpaceRow" data-no-i18n><input id="fSpace" type="checkbox" /><span></span></label>
     <label class="auth-carry" id="fPinRow"><input id="fPin" type="checkbox" /><span>固定到首页常用</span></label>
     <div class="dlg-actions">
-      <button class="btn" value="cancel" formnovalidate>取消</button>
-      <button class="btn primary" id="siteSaveBtn" value="save">保存</button>
+      <button class="btn" type="button" value="cancel">取消</button>
+      <button class="btn primary" id="siteSaveBtn" type="submit" value="save">保存</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="catDlg">
+<dialog id="catDlg" aria-labelledby="catDlgTitle">
   <form class="dlg-body" id="catForm" method="dialog">
     <div class="dlg-title" id="catDlgTitle">新建分类</div>
     <label class="field"><span>分类名称</span><input id="fCatName" required maxlength="20" placeholder="例如 设计" /></label>
     <label class="field"><span>所属大分类</span><select id="fCatGroup"></select></label>
     <div class="dlg-actions">
       <button class="btn danger" id="catDeleteBtn" type="button">删除分类</button>
-      <button class="btn" value="cancel" formnovalidate>取消</button>
-      <button class="btn primary" value="save">保存</button>
+      <button class="btn" type="button" value="cancel">取消</button>
+      <button class="btn primary" type="submit" value="save">保存</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="groupDlg">
+<dialog id="groupDlg" aria-labelledby="groupDlgTitle">
   <form class="dlg-body" id="groupForm" method="dialog">
-    <div class="dlg-title">新建大分类</div>
+    <div class="dlg-title" id="groupDlgTitle">新建大分类</div>
     <label class="field"><span>大分类名称</span><input id="fGroupName" required maxlength="12" placeholder="例如 学习 / 娱乐 / 工作" /></label>
     <div class="dlg-actions">
-      <button class="btn" value="cancel" formnovalidate>取消</button>
-      <button class="btn primary" value="save">保存</button>
+      <button class="btn" type="button" value="cancel">取消</button>
+      <button class="btn primary" type="submit" value="save">保存</button>
     </div>
   </form>
 </dialog>
@@ -461,8 +545,8 @@
       </button>
       <button class="menu-item" id="reloadPresetBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7" stroke-linecap="round"/><path d="M20 4v7h-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        重新导入书签预设
-        <span class="hint">合并 bookmarks.js</span>
+        合并旧版预设
+        <span class="hint">选择预设文件</span>
       </button>
       <button class="menu-item" id="tidyBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M7 12h10M10 18h4" stroke-linecap="round"/></svg>
@@ -508,8 +592,13 @@
       <div class="shortcuts">
         <span>命令面板</span><span class="kbd">Ctrl K</span>
         <span>聚焦搜索</span><span class="kbd">/</span>
+        <span>粘贴网址或分享码</span><span class="kbd">Ctrl V</span>
+        <span class="desktop-ui">切换侧边栏</span><span class="kbd desktop-ui">Ctrl \</span>
+        <span class="desktop-ui">按顺序打开常用网站</span><span class="kbd desktop-ui">Alt 1–8</span>
         <span>编辑模式</span><span class="kbd">Ctrl E</span>
         <span>清空搜索 / 关闭弹窗</span><span class="kbd">Esc</span>
+        <span>撤销 / 重做</span><span class="kbd">Ctrl Z / Ctrl Shift Z</span>
+        <span>多选时全选</span><span class="kbd">Ctrl A</span>
         <span>搜索前缀</span><span class="kbd">g / b / gh</span>
       </div>
     </div>
@@ -529,14 +618,14 @@
   </div>
 </dialog>
 
-<dialog id="cmdk" class="cmdk">
+<dialog id="cmdk" class="cmdk" aria-label="命令面板">
   <div class="cmdk-head">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
-    <input id="cmdkInput" type="text" placeholder="搜索书签，或输入动作…" autocomplete="off" spellcheck="false" />
+    <input id="cmdkInput" type="text" role="combobox" aria-controls="cmdkList" aria-autocomplete="list" aria-label="搜索书签或动作" aria-expanded="false" placeholder="搜索书签，或输入动作…" autocomplete="off" spellcheck="false" />
     <span class="kbd">Esc</span>
   </div>
-  <div class="cmdk-list" id="cmdkList"></div>
-  <div class="cmdk-foot"><span>↑↓ 选择</span><span>↵ 打开</span><span>Esc 关闭</span></div>
+  <div class="cmdk-list" id="cmdkList" role="listbox" aria-label="搜索结果"></div>
+  <div class="cmdk-foot"><span>↑↓ 选择</span><span>↵ 打开</span><span>Esc 关闭</span><button type="button" class="desktop-ui" id="cmdkHelp">快捷键 <kbd>?</kbd></button></div>
 </dialog>
 
 <div class="side-add-menu hidden" id="sideAddMenu" role="menu">
@@ -546,6 +635,46 @@
 <div class="ctx-menu hidden" id="ctxMenu" role="menu"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<template id="discoveryArt">
+<svg class="discovery-art" aria-hidden="true" viewBox="0 0 620 220" fill="none" preserveAspectRatio="xMaxYMid meet">
+  <defs>
+    <linearGradient id="haze" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#cad4ff" stop-opacity=".55"/><stop offset="1" stop-color="#7475db" stop-opacity="0"/></linearGradient>
+    <linearGradient id="range" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#a1adff"/><stop offset="1" stop-color="#5655ae"/></linearGradient>
+    <linearGradient id="wingA" x2="1" y2=".45"><stop stop-color="#fff"/><stop offset="1" stop-color="#e2efff"/></linearGradient>
+    <linearGradient id="wingB" x2=".9" y2=".85"><stop stop-color="#f4faff"/><stop offset="1" stop-color="#a6c8ff"/></linearGradient>
+    <linearGradient id="crease" x2=".5" y2="1"><stop stop-color="#637cdb"/><stop offset="1" stop-color="#748edb"/></linearGradient>
+    <radialGradient id="sunGlow"><stop stop-color="#ffc49b" stop-opacity=".85"/><stop offset="1" stop-color="#ffcdb0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sunDisk" x2="0" y2="1"><stop stop-color="#fff4da"/><stop offset="1" stop-color="#ffbac4"/></linearGradient>
+  </defs>
+  <circle cx="464" cy="175" r="169" fill="url(#sunGlow)"/>
+  <circle cx="464" cy="175" r="53" fill="url(#sunDisk)"/>
+  <g stroke="#fcfaff" opacity=".21"><circle cx="464" cy="175" r="80"/><circle cx="464" cy="175" r="116"/><circle cx="464" cy="175" r="158"/></g>
+  <path fill="url(#haze)" d="M40 220 97 172 172 152 207 130 244 139 267 117 329 145 370 138 406 122 478 167 500 140 526 144 567 101 592 107 620 75V220Z"/>
+  <path fill="url(#range)" opacity=".78" d="m66 220 98-56 44 7 44-20 46 4 37-28 31 21 18-4 53 24 29-8 22 3 66-46 24 8 42-35v130Z"/>
+  <path fill="#fcfaff" opacity=".39" d="m304 151 31-24 30 21-20-7-9-7-2 7-7-4-7 10zm182 12 68-46 24 8-25-1-13 13-2-5-12 12-6-1z"/>
+  <path fill="#6261ba" d="m91 220 77-18 56-31 51 10 20-5 46-15 30 14 36-9 52 18 61-28 19 2 51-20 30-23v105z"/>
+  <path fill="#414a9c" d="m210 220 95-22 51 4 37-14 33-2 50 9 34-3 33-16 44-6 33-25v75z"/>
+  <path fill="#2c397c" d="m358 220 117-12 52-12 30 2 34-13 29-21v56z"/>
+  <path stroke="#f6f6ff" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="4 7" opacity=".82" d="M42 160C147 179 286 72 213 64c-76-8-65 117 76 63 12-5 25-13 35-19"/>
+  <g class="paper-plane">
+    <path d="M255 70 443 24 345 122 334 90Z" fill="url(#wingA)"/>
+    <path d="m318 90 125-66-94 92-10 21Z" fill="#879ff2"/>
+    <path d="m339 137 3-37 101-76-78 94Z" fill="url(#crease)"/>
+    <path d="m342 100 101-76-33 111Z" fill="url(#wingB)"/>
+    <path d="m255 70 188-46-125 66Z" fill="url(#wingA)"/>
+    <path d="m342 100 68 35" stroke="#f2f4ff" stroke-width="1.6"/>
+  </g>
+  <g fill="#fff" opacity=".9">
+    <path d="m136 29 2.5 9 9 2.5-9 2.5-2.5 9-2.5-9-9-2.5 9-2.5zm373 39 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM269 17l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z"/>
+    <circle cx="215" cy="32" r="1.7"/><circle cx="298" cy="38" r="1.6"/><circle cx="582" cy="36" r="2"/><circle cx="474" cy="46" r="1.5"/><circle cx="81" cy="97" r="2"/><circle cx="248" cy="118" r="1.5"/><circle cx="555" cy="84" r="1.6"/>
+  </g>
+</svg>
+</template>
+<script src="./catalog.js"></script>
+<script src="./desk-model.js"></script>
+<script src="./desk.js"></script>
+<script src="./transfer.js"></script>
+<script src="./directory.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

@@ -27,6 +27,7 @@ const MIME = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".svg": "image/svg+xml",
+  ".xml": "application/xml; charset=utf-8",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
   ".zip": "application/zip",
@@ -140,7 +141,7 @@ const server = http.createServer((req, res) => {
     res.end();
     return;
   }
-  if (pathname === "/") pathname = "/index.html";
+  if (pathname.endsWith("/")) pathname += "index.html";
   const file = path.resolve(path.join(ROOT, pathname));
   if (!file.startsWith(ROOT + path.sep) && file !== ROOT) {
     res.writeHead(403);

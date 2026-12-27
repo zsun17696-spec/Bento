@@ -3,11 +3,19 @@
 
   /* ══════════ storage / constants ══════════ */
   const KEY = "bento-home-v1";
+  // Some browsers share one storage area between file:// documents.
+  // The bundled preview must never read, migrate or replace the normal profile.
+  const scope = document.documentElement.hasAttribute("data-bento-preview") ? "bento-discover-preview-v1:" : "";
   const store = (() => {
     try {
       // A full quota can still be read. Never hide existing data behind an empty fallback.
-      localStorage.getItem(KEY);
-      return localStorage;
+      localStorage.getItem(scope + KEY);
+      if (!scope) return localStorage;
+      return {
+        getItem: key => localStorage.getItem(scope + key),
+        setItem: (key, value) => localStorage.setItem(scope + key, value),
+        removeItem: key => localStorage.removeItem(scope + key)
+      };
     } catch {
       const m = new Map();
       return {
@@ -46,6 +54,20 @@
   const ACCENT_IDS = Object.keys(ACCENTS);
 
   const ICONS = {
+    compass: '<circle cx="12" cy="12" r="9"/><path d="m16.5 7.5-2.9 6.1-6.1 2.9 2.9-6.1z"/>',
+    spark: '<path d="M10 4c0 5-3 8-8 8 5 0 8 3 8 8 0-5 3-8 8-8-5 0-8-3-8-8ZM19 2v6M16 5h6"/>',
+    work: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12c6 2 12 2 18 0M12 12v3"/>',
+    bookmark: '<path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v16L12 16.5 5.5 21V5A1.5 1.5 0 0 1 7 3.5Z"/>',
+    share: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/>',
+    arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+    up: '<path d="M12 21V3m-7 7 7-7 7 7"/>',
+    launch: '<path d="M13 4h7v7M20 4 10 14M17 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5"/>',
+    folder: '<path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    tick: '<path d="m5 12 4 4L19 6" stroke-width="2.3"/>',
+    history: '<path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6m3-4v5l3.5 2"/>',
+    list: '<path d="M8 5h13M8 12h13M8 19h13M3 5h.4M3 12h.4M3 19h.4"/>',
+    duplicate: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/>',
+    cloudOff: '<path d="M2 2l20 20M6.2 6.2A6 6 0 0 0 5 12a4 4 0 0 0 .4 8H17m3.7-1.9A5.5 5.5 0 0 0 16 9.5 6.2 6.2 0 0 0 9 4"/>',
     home: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.5Z" stroke-linejoin="round"/>',
     grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
     check: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.2 2.4 2.4 4.8-5" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -134,16 +156,22 @@
     const remaining = new Set(Object.keys(HOME_WIDGETS));
     const widgets = [];
     for (const item of Array.isArray(raw) ? raw : []) {
-      if (item && remaining.delete(item.id)) widgets.push({ id: item.id, visible: item.visible !== false });
+      if (item && remaining.delete(item.id)) {
+        widgets.push({
+          id: item.id, visible: item.visible !== false,
+          span: [4,6,8,12].includes(item.span) ? item.span : 0,
+          height: Number.isInteger(item.height) && item.height >= 180 && item.height <= 560 ? item.height : 0,
+        });
+      }
     }
-    for (const id of remaining) widgets.push({ id, visible: true });
+    for (const id of remaining) widgets.push({ id, visible: true, span: 0, height: 0 });
     return widgets;
   }
 
   function normalizeState(raw) {
     const s = raw && typeof raw === "object" ? raw : {};
-    return {
-      version: 2,
+    const normalized = {
+      version: 2, linkKeyVersion: 2,
       theme: s.theme === "light" || s.theme === "dark" ? s.theme : null,
       accent: ACCENT_IDS.includes(s.accent) ? s.accent : "indigo",
       density: s.density === "compact" ? "compact" : "comfortable",
@@ -160,6 +188,7 @@
       city: typeof s.city === "string" && s.city.trim() ? s.city.trim() : "北京",
       note: typeof s.note === "string" ? s.note : "",
       homeWidgets: normalizeHomeWidgets(s.homeWidgets),
+      workspaces: BentoDesk.spacesFrom(s.workspaces),
       sidebarCollapsed: Array.isArray(s.sidebarCollapsed) ? s.sidebarCollapsed.filter((x) => typeof x === "string") : [],
       groups: Array.isArray(s.groups)
         ? s.groups
@@ -195,6 +224,8 @@
         path: s.sync && typeof s.sync.path === "string" && s.sync.path.trim() ? s.sync.path.trim() : "bento-data.json",
       },
     };
+    if (s.linkKeyVersion !== 2) BentoDesk.migrateFrequent(normalized);
+    return normalized;
   }
 
   const USERS_KEY = "bento-users-v1";
@@ -262,11 +293,14 @@
   let baseline = JSON.stringify(state);
   let saveTimer = null, dirty = false, noteDirty = false, refreshPending = false;
   function changeOwner(nextState) {
+    desk.reset();
+    discardDrafts();
     clearTimeout(saveTimer);
     dirty = noteDirty = refreshPending = false;
     savedRaw = store.getItem(storageKey());
     state = nextState || loadState(savedRaw);
     baseline = JSON.stringify(state);
+    restorePomo();
   }
 
   // Three-way merge only when another page has committed since our last read.
@@ -323,8 +357,8 @@
     refreshSharedView();
   }
   window.addEventListener("storage", (e) => {
-    if (e.key === storageKey()) readSharedState();
-    if (e.key === backupKey()) updateRestoreButton();
+    if (e.key === scope + storageKey()) readSharedState();
+    if (e.key === scope + backupKey()) updateRestoreButton();
   });
   window.addEventListener("pageshow", readSharedState);
   document.addEventListener("focusout", (e) => {
@@ -372,7 +406,7 @@
     const key = storageKey();
     saveTimer = setTimeout(() => {
       const commit = () => { if (storageKey() === key) flushSave(); };
-      if (navigator.locks) navigator.locks.request(key, commit).catch(commit);
+      if (navigator.locks) navigator.locks.request(scope + key, commit).catch(commit);
       else commit();
     }, delay);
   }
@@ -430,7 +464,7 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  function normKey(url) { return String(url || "").replace(/\/+$/, "").toLowerCase(); }
+  function normKey(url) { return BentoDesk.urlKey(url); }
   function fuzzyIndexes(hay, needle) {
     let i = 0;
     const idxs = [];
@@ -468,15 +502,21 @@
     if (text.includes(q)) return true;
     return q.length >= 2 && (initialsFor(text, q).includes(q) || !!fuzzyIndexes(text, q));
   }
+  // A typed query may visit the same thousands of sites on every keystroke.
+  const indexedSites = new WeakMap();
   function siteRank(site, q) {
-    const title = site.title.toLowerCase();
+    let row = indexedSites.get(site);
+    if (!row || row.label !== site.title || row.url !== site.url) {
+      row = { label: site.title, url: site.url, title: site.title.toLowerCase(), host: hostOf(site.url).toLowerCase() };
+      indexedSites.set(site, row);
+    }
+    const {title, host} = row;
     if (title === q) return 0;
-    const initials = initialsFor(title, q);
+    const initials = /^[a-z]{2,}$/.test(q) ? (row.initials ??= initialsFor(title, q)) : "";
     if (initials === q) return 1;
     if (title.startsWith(q)) return 2;
     if (initials.startsWith(q)) return 3;
     if (title.includes(q)) return 4;
-    const host = hostOf(site.url).toLowerCase();
     if (host.startsWith(q)) return 5;
     if (initials.includes(q)) return 6;
     if (host.includes(q)) return 7;
@@ -484,8 +524,7 @@
     if (q.length >= 2 && fuzzyIndexes(host, q)) return 9;
     return Infinity;
   }
-  function rankedSites(q, includeCategory = false) {
-    const rows = allSites();
+  function rankedSites(q, includeCategory = false, rows = allSites()) {
     if (!q) return rows;
     for (const row of rows) {
       row.rank = siteRank(row.site, q);
@@ -517,7 +556,7 @@
     ta.value = text;
     ta.style.position = "fixed";
     ta.style.opacity = "0";
-    document.body.appendChild(ta);
+    (document.querySelector("dialog[open]") || document.body).appendChild(ta);
     ta.select();
     let ok = false;
     try { ok = document.execCommand("copy"); } catch { ok = false; }
@@ -548,7 +587,7 @@
   /* IndexedDB (for local wallpaper) */
   function idbOpen() {
     return new Promise((res, rej) => {
-      const req = indexedDB.open("bento-db", 1);
+      const req = indexedDB.open(scope + "bento-db", 1);
       req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("kv")) req.result.createObjectStore("kv"); };
       req.onsuccess = () => res(req.result);
       req.onerror = () => rej(req.error);
@@ -590,7 +629,19 @@
   /* ══════════ i18n ══════════ */
   let lang = state.lang === "en" ? "en" : "zh";
   const EN = {
-    "我的工具台": "My Workspace",
+    "加入工作区": "Add to workspace", "从工作区移除": "Remove from workspace", "删除原书签": "Delete bookmark",
+    "添加到工作区": "Add to workspace", "工作区没有网站": "This workspace is empty",
+    "撤销 / 重做": "Undo / redo", "多选时全选": "Select all in selection mode",
+    "已调整组件顺序": "Widgets reordered", "已调整网站顺序": "Bookmarks reordered",
+    "组件": "Widget", "宽度": "Width", "高度": "Height", "顺序": "Order",
+    "自动": "Auto", "全宽": "Full", "拖动调整大小，点击设置": "Drag to resize or click for options",
+    "同一行按最高的组件对齐。窄窗口会自动调整列数。": "Cards in a row share the tallest height. Narrow windows adapt automatically.",
+    "已更新首页布局": "Home layout updated", "已调整组件大小": "Widget resized",
+    "移除工作区快捷方式": "Remove shortcut",
+    "我的工具台": "My Workspace", "工作台": "Workspace", "网站视图": "Site view",
+    "清空搜索": "Clear search", "网格视图": "Grid view", "列表视图": "List view",
+    "常用网站": "Frequent sites", "复制便签": "Copy note", "天气暂不可用": "Weather unavailable",
+    "按顺序打开常用网站": "Open a frequent site by position", "切换侧边栏": "Toggle sidebar",
     "更多操作": "More actions", "管理": "Manage", "新建网站": "New site", "访客": "Guest",
     "添加第一个网站": "Add your first site", "固定到首页常用": "Pin to Frequent",
     "打开过的网站会按时间出现在这里。": "Sites you open will appear here, most recent first.",
@@ -604,6 +655,7 @@
     "导入书签": "Import bookmarks", "切换中英文": "Switch language",
     "菜单": "Menu", "设置": "Settings", "导航": "View", "搜索": "Search", "命令面板": "Command palette",
     "筛选分类或网站": "Filter categories or sites", "打开导航": "Open navigation",
+    "收起侧边栏": "Collapse sidebar", "展开侧边栏": "Expand sidebar", "浏览分类": "Browse categories",
     "编辑模式 (Ctrl+E)": "Edit mode (Ctrl+E)", "新建分类": "New category", "命令面板 (Ctrl+K)": "Command palette (Ctrl+K)",
     "导入浏览器书签（HTML 或 Chrome Bookmarks 文件）": "Import browser bookmarks (HTML or Chrome Bookmarks file)",
     "切换默认搜索引擎": "Switch default search engine",
@@ -613,9 +665,13 @@
     "常用": "Frequent", "置顶优先 · 按打开次数": "Pinned first · by open count",
     "还没有记录，先试试这些": "No history yet — try these", "还没有收藏网站": "No bookmarks yet",
     "天气": "Weather", "刷新天气": "Refresh weather",
-    "自定义首页": "Customize home", "时钟与统计": "Clock and stats", "恢复默认": "Reset",
+    "布局预览": "Layout preview", "在预览中拖动排序，点击组件可设置尺寸。": "Drag to reorder. Click a widget to set its size.",
+    "未勾选组件": "No widgets selected", "自定义首页": "Customize home", "时钟与统计": "Clock and stats", "恢复默认": "Reset",
+    "拖动排序，点击自定义首页": "Drag to reorder or click to customize home",
     "上移": "Move up", "下移": "Move down",
     "收藏网站": "Sites", "分类": "Categories",
+    "点击文字编辑，拖动行可排序": "Click the text to edit. Drag a row to reorder.",
+    "编辑待办": "Edit task", "添加待办": "Add task", "已更新待办": "Task updated", "已调整待办顺序": "Tasks reordered",
     "添加一件要做的事，回车确认": "Add a todo and press Enter", "没有待办，添加一条试试。": "No todos yet. Add one.",
     "已保存": "Saved", "随手记点什么……内容会自动保存在本地": "Write something… saved locally",
     "最近打开": "Recent", "按次数": "By opens", "还没有打开记录，先试试这些：": "Nothing opened yet — try these:",
@@ -667,7 +723,13 @@
     "分支，如 main": "Branch, e.g. main", "文件路径，如 bento-data.json": "File path, e.g. bento-data.json",
     "GitHub Token（contents 读写权限）": "GitHub token (contents read/write)",
     "Token 只保存在当前浏览器会话里，关闭浏览器即清除；建议用只授权该仓库的 Fine-grained token。": "The token is kept for this browser session only and cleared when the browser closes. Use a fine-grained token scoped to this repo.",
-    "快捷键": "Shortcuts", "聚焦搜索": "Focus search", "编辑模式": "Edit mode", "清空搜索 / 关闭弹窗": "Clear search / close dialog", "搜索前缀": "Search prefix", "完成": "Done",
+    "发现广场": "Discover", "工作区模板": "Workspace templates", "我的收藏": "My bookmarks",
+    "粘贴网址或分享码": "Paste a link or share code", "快捷收藏": "Quick save", "从发现广场挑选": "Find tools", "导入分享": "Import workspace",
+    "选择工作区模板": "Choose a template", "从公开工具库挑选": "Browse the public directory",
+    "合并旧版预设": "Merge legacy bookmarks", "选择预设文件": "Choose preset file",
+    "从发现广场挑选工具，或粘贴网址加入收藏。": "Choose tools from Discover or paste a URL to save it.",
+    "尚未收藏网站": "No bookmarks yet", "工具库": "Directory", "免扩展收藏": "Quick save",
+    "快捷键": "Shortcuts", "快捷键 (?)": "Shortcuts (?)", "搜索书签或动作": "Search bookmarks or commands", "搜索结果": "Search results", "收藏此网址": "Bookmark this URL", "聚焦搜索": "Focus search", "编辑模式": "Edit mode", "清空搜索 / 关闭弹窗": "Clear search / close dialog", "搜索前缀": "Search prefix", "完成": "Done",
     "搜索书签，或输入动作…": "Search bookmarks or run actions…",
     "↑↓ 选择": "↑↓ Select", "↵ 打开": "↵ Open", "Esc 关闭": "Esc Close",
     "动作": "Action", "没有匹配的结果": "No results",
@@ -853,6 +915,39 @@
 
   /* ══════════ view / runtime state ══════════ */
   let view = { type: "home" };
+  let searchOrigin = null;
+  // Unsubmitted text never goes to storage or to exported/synced backups.
+  const draftInputs = ["todoInput", "calcInput", "jsonInput", "b64Input", "tsInput"];
+  let drafts = Object.create(null);
+  let todoFilter = "all", todoLimit = 100;
+  function discardDrafts() {
+    drafts = Object.create(null);
+    todoFilter = "all";
+    todoLimit = 100;
+    viewEl.removeAttribute("data-owner");
+    searchOrigin = null;
+  }
+  function preserveDrafts() {
+    if (viewEl.dataset.owner !== storageKey()) return;
+    for (const name of draftInputs) {
+      const input = $(name);
+      if (input) drafts[name] = input.value;
+    }
+    const tab = viewEl.querySelector("#toolTabs .on");
+    if (tab) drafts.tool = tab.dataset.tool;
+  }
+  function restoreDrafts() {
+    viewEl.dataset.owner = storageKey();
+    for (const name of draftInputs) {
+      const input = $(name);
+      if (input && drafts[name]) input.value = drafts[name];
+    }
+    if (view.type === "toolbox" && drafts.tool) {
+      toolTab(drafts.tool);
+      if (drafts.calcInput) calcEval();
+      if (drafts.tsInput) tsConvert();
+    }
+  }
   let editing = false;
   let sideQuery = "";
   let weatherData = null;
@@ -1040,7 +1135,28 @@
 
   /* Toolbar controls share one menu on small screens. */
   const smallScreen = matchMedia("(max-width: 900px)");
+  const desk = createBentoDesk({
+    $, esc, icon, uid, store, owner: storageKey, getState: () => state, getView: () => view,
+    language: () => lang, allSites, rerender, renderView, refreshDock, go, hostOf,
+    save, copyText, recordHit, toast, rankedSites, setFrequent, readSharedState,
+    listing: () => listing
+  });
+  const directory = createBentoDirectory({
+    $, desk, esc, icon, uid, getView: () => view, getState: () => state, go, allSites,
+    lang: () => lang, toast, hostOf, matchSite, copyText, renderSidebar, readSharedState, setSidebar,
+    openSiteDialog, typedUrl, renderView, preview: !!scope
+  });
   const moreMenu = $("moreMenu");
+  const hideShortcutKeys = () => document.body.classList.remove("show-home-keys");
+  window.addEventListener("blur", hideShortcutKeys);
+  document.addEventListener("keyup", e => { if (e.key === "Alt") hideShortcutKeys(); });
+  const customizeHome = $("customHomeBtn");
+  function positionHomeControl() {
+    const slot = !smallScreen.matches && $("homeControls");
+    if (slot) slot.append(customizeHome);
+    else if (!moreMenu.contains(customizeHome)) moreMenu.insertBefore(customizeHome, $("cmdkBtn"));
+  }
+  smallScreen.addEventListener("change", positionHomeControl);
   const engineMenu = $("engineMenu");
   function closeToolbarMenus(restoreFocus = false) {
     const opener = !engineMenu.classList.contains("hidden") ? $("engineBtn")
@@ -1062,7 +1178,7 @@
     ).join("");
     $("engineBtn").setAttribute("aria-expanded", "true");
     engineMenu.classList.remove("hidden");
-    const edge = $("engineBtn").getBoundingClientRect().right;
+    const edge = $("engineBtn").getBoundingClientRect().right - engineMenu.offsetParent.getBoundingClientRect().left;
     engineMenu.style.left = Math.max(8, edge - engineMenu.offsetWidth) + "px";
     engineMenu.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
   }
@@ -1115,7 +1231,7 @@
     $("sidebar").inert = smallScreen.matches && !shown;
     document.querySelector(".content").inert = shown;
   }
-  smallScreen.addEventListener("change", () => { setSidebar(false); closeToolbarMenus(); });
+  smallScreen.addEventListener("change", () => { setSidebar(false); closeToolbarMenus(); renderSidebar(); });
   setSidebar(false);
   $("sidebarToggle").addEventListener("click", () => {
     setSidebar(true);
@@ -1165,7 +1281,7 @@
   }
   function faviconHTML(url, title) {
     const host = hostOf(url);
-    const letter = esc((host || title || "?").trim()[0].toUpperCase());
+    const letter = esc(Array.from((title || host || "?").trim())[0]?.toUpperCase() || "?");
     const hue = catHue(host || title || "?");
     return `<span class="fav-box" aria-hidden="true"><img class="fav-img" src="https://${esc(host)}/favicon.ico" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"
        data-host="${esc(host)}" onerror="favFail(this)"
@@ -1192,7 +1308,30 @@
   }
 
   /* ══════════ sidebar ══════════ */
-  const VIEW_LABELS = { home: "首页", all: "全部网站", todos: "待办", notes: "便签", pomodoro: "专注", toolbox: "工具箱", fx: "汇率" };
+  const VIEW_LABELS = { home: "首页", explore: "发现广场", templates: "工作区模板", all: "我的收藏", todos: "待办", notes: "便签", pomodoro: "专注", toolbox: "工具箱", fx: "汇率" };
+
+  // This is a device layout preference, separate from the user's category groups.
+  const RAIL_KEY = "bento-nav-rail";
+  const collapseBtn = $("sidebarCollapseBtn");
+  let preferRail = store.getItem(RAIL_KEY) === "1";
+  function toggleNavRail() {
+    if (smallScreen.matches) return;
+    preferRail = !preferRail;
+    try { store.setItem(RAIL_KEY, preferRail ? "1" : "0"); } catch { /* keep this page's preference */ }
+    hideSideAddMenu();
+    const returnFocus = $("sidebar").contains(document.activeElement);
+    renderSidebar();
+    if (returnFocus) collapseBtn.focus({ preventScroll: true });
+  }
+  collapseBtn.addEventListener("click", toggleNavRail);
+  sideNav.addEventListener("click", (e) => {
+    if (!e.target.closest(".rail-categories")) return;
+    sideFilter.value = sideQuery = "";
+    toggleNavRail();
+    const target = sideNav.querySelector('.nav-group:not(.collapsed) [data-view="category"].active') || $("sideAddCat");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "nearest" });
+  });
 
   function sideMatches() {
     const q = sideQuery.trim().toLowerCase();
@@ -1200,20 +1339,31 @@
   }
   function navItemHTML({ viewType, label, iconName, count, active, catId, hue, rawLabel }) {
     const style = hue !== undefined ? ` style="--hue:${hue}"` : "";
-    return `<button class="nav-item${active ? " active" : ""}" data-view="${viewType}"${catId ? ` data-cat="${catId}"` : ""}>
+    const name = esc(rawLabel ? label : TL(label));
+    return `<button class="nav-item${active ? " active" : ""}" data-view="${viewType}"${catId ? ` data-cat="${catId}"` : ""} data-attr-manual title="${name}" aria-label="${name}"${active ? ' aria-current="page"' : ""}>
       <span class="nav-ico${catId ? " cat-ico" : ""}"${style}>${icon(iconName)}</span>
       <span class="nav-label"${rawLabel ? " data-no-i18n" : ""}>${esc(label)}</span>
       ${count !== undefined && count !== null ? `<span class="nav-count">${count}</span>` : ""}
     </button>`;
   }
   function renderSidebar() {
-    const q = sideQuery.trim().toLowerCase();
+    const rail = preferRail && !smallScreen.matches;
+    document.body.classList.toggle("nav-rail", rail);
+    const action = TL(rail ? "展开侧边栏" : "收起侧边栏");
+    collapseBtn.setAttribute("aria-expanded", String(!rail));
+    collapseBtn.setAttribute("aria-label", action);
+    collapseBtn.title = action + (/Mac/.test(navigator.platform) ? " (⌘+\\)" : " (Ctrl+\\)");
+    const q = rail ? "" : sideQuery.trim().toLowerCase();
     const total = state.categories.reduce((n, c) => n + c.items.length, 0);
     const openTodos = state.todos.filter((t) => !t.done).length;
     const isActive = (type, catId) => view.type === type && (type !== "category" || view.catId === catId);
     let html = `<div class="nav-top">`;
-    html += navItemHTML({ viewType: "home", label: "首页", iconName: "home", active: isActive("home") });
-    html += navItemHTML({ viewType: "all", label: "全部网站", iconName: "grid", count: total, active: isActive("all") });
+    html += navItemHTML({ viewType: "home", label: "工作台", iconName: "home", active: isActive("home") });
+    html += navItemHTML({ viewType: "explore", label: "发现广场", iconName: "compass", active: isActive("explore") });
+    html += navItemHTML({ viewType: "templates", label: "工作区模板", iconName: "layout", active: isActive("templates") });
+    html += navItemHTML({ viewType: "all", label: "我的收藏", iconName: "bookmark", count: total, active: isActive("all") });
+    html += `<button type="button" class="nav-item capture-nav" data-library="quick" aria-label="快捷收藏" title="快捷收藏">
+      <span class="nav-ico">${icon("plus")}</span><span class="nav-label">快捷收藏</span><kbd class="desktop-ui">Ctrl V</kbd></button>`;
     html += `</div>`;
     if (q) {
       const matches = sideMatches();
@@ -1242,13 +1392,23 @@
     const toolDefs = [
       { view: "todos", label: "待办", iconName: "check", count: openTodos },
       { view: "notes", label: "便签", iconName: "note" },
-      { view: "pomodoro", label: "专注", iconName: "timer" },
+      { view: "pomodoro", label: "专注", iconName: "timer", count: pomo.running ? pomoLabel() : "" },
       { view: "toolbox", label: "工具箱", iconName: "toolbox" },
       { view: "fx", label: "汇率", iconName: "fx" },
     ];
     const tools = toolDefs
       .filter((t) => matchSite(t.label.toLowerCase(), q))
       .map((t) => navItemHTML({ viewType: t.view, label: t.label, iconName: t.iconName, count: t.count, active: isActive(t.view) }));
+    // A collapsed tools group or a previous filter must not remove the rail's shortcuts.
+    if (rail) {
+      sideNav.innerHTML = html +
+        `<button type="button" class="nav-item rail-categories${view.type === "category" ? " active" : ""}" title="浏览分类" aria-label="浏览分类">
+          <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span>
+        </button>
+        <div class="rail-tools">${tools.join("")}</div>`;
+      translateDOM(sideNav);
+      return;
+    }
     html += group("tools", "工具", tools);
 
     if (!q) {
@@ -1280,18 +1440,24 @@
     }
     return VIEW_LABELS[view.type] || "Bento";
   }
-  function go(next) {
+  function go(next, { top = 0, painted = 0 } = {}) {
+    hideShortcutKeys();
     if (!next || !next.type) return;
     if (next.type === "category" && !state.categories.some((c) => c.id === next.catId)) return;
+    desk.leaveView();
     view = next;
+    if (view.type === "home") {
+      try { store.setItem(storageKey() + "-visited-home", "1"); } catch { /* optional */ }
+    }
+    searchOrigin = null;
     searchInput.value = "";
     searchActive = -1;
     sideQuery = "";
     if (sideFilter) sideFilter.value = "";
     setSidebar(false);
     renderSidebar();
-    renderView();
-    viewScroll.scrollTop = 0;
+    renderView(painted);
+    viewScroll.scrollTop = top;
     hideCtx();
   }
   function rerender() {
@@ -1301,25 +1467,22 @@
 
   function frequentSites() {
     const hidden = new Set(state.freqHidden || []);
-    const order = state.freqOrder || [];
-    const orderIdx = (x) => {
-      const i = order.indexOf(normKey(x.site.url));
-      return i < 0 ? 1e9 : i;
-    };
+    const order = new Map(state.freqOrder.map((url, i) => [url, i]));
+    const orderIdx = row => order.get(row.link) ?? Infinity;
     const all = allSites()
-      .map((x) => ({ ...x, hit: state.hits[x.site.url] || { count: 0, last: 0 } }))
-      .filter((x) => !hidden.has(normKey(x.site.url)));
+      .map(x => ({ ...x, link: normKey(x.site.url), hit: state.hits[x.site.url] || { count: 0, last: 0 } }))
+      .filter(x => !hidden.has(x.link));
     const chosen = [];
     const used = new Set();
     const addPinned = (x) => {
-      const k = normKey(x.site.url);
+      const k = x.link;
       if (used.has(k)) return;
       used.add(k);
       chosen.push(x);
     };
     const push = (x) => {
       if (chosen.length >= 8) return;
-      const k = normKey(x.site.url);
+      const k = x.link;
       if (used.has(k)) return;
       used.add(k);
       chosen.push(x);
@@ -1342,20 +1505,14 @@
     }
     return chosen;
   }
-  function setFrequent(site, on) {
-    const k = normKey(site.url);
-    const hidden = new Set(state.freqHidden || []);
-    const order = (state.freqOrder || []).filter((x) => x !== k);
-    if (on) {
-      site.pinned = true;
-      hidden.delete(k);
-      order.push(k);
-    } else {
-      site.pinned = false;
-      hidden.add(k);
-    }
-    state.freqHidden = [...hidden];
-    state.freqOrder = order;
+  function setFrequent(input, on, hide = !on) {
+    const sites = Array.isArray(input) ? input : [input];
+    const keys = new Set(sites.map(site => normKey(site.url)));
+    for (const site of sites) site.pinned = on;
+    state.freqOrder = state.freqOrder.filter(link => !keys.has(link));
+    if (on) state.freqOrder = state.freqOrder.concat([...keys]);
+    state.freqHidden = hide ? [...new Set([...state.freqHidden, ...keys])]
+      : state.freqHidden.filter(link => !keys.has(link));
   }
 
   function tileHTML(cat, site, i, q = "") {
@@ -1367,26 +1524,32 @@
         <span class="tile-name" data-no-i18n>${highlightText(site.title, q)}</span>
         <span class="tile-host" data-no-i18n>${esc(host)}</span>
       </a>
-      ${site.pinned ? `<span class="tile-pin" title="已置顶">${PIN_SVG}</span>` : ""}
+      ${site.pinned ? `<span class="tile-pin" title="${TL("已置顶")}">${PIN_SVG}</span>` : ""}
       <span class="tile-actions">
-        <button class="mini-act" data-act="edit-site" title="编辑">${icon("edit")}</button>
-        <button class="mini-act del" data-act="del-site" title="删除">${icon("trash")}</button>
+        <button class="mini-act" data-act="edit-site" title="${TL("编辑")}">${icon("edit")}</button>
+        <button class="mini-act del" data-act="del-site" title="${TL("删除")}">${icon("trash")}</button>
       </span>
     </div>`;
   }
 
-  function homeHTML() {
-    const freq = frequentSites();
+  // Keep the workbench in reach even after pinning a large selection.
+  const dock = { key: "", limit: 8 };
+  function homeDockHTML() {
+    const space = desk.activeSpace();
+    const key = storageKey() + "/" + (space?.id || "");
+    if (dock.key !== key) { dock.key = key; dock.limit = 8; }
+    const freq = space ? desk.entriesFor(space) : frequentSites();
+    if (freq.length <= 8) dock.limit = 8;
     const total = state.categories.reduce((n, c) => n + c.items.length, 0);
-    const hasRec = state.categories.some((c) => c.items.some((i) => i.pinned || (state.hits[i.url] && state.hits[i.url].count > 0)));
-    const sub = hasRec ? "置顶优先 · 按打开次数" : "还没有记录，先试试这些";
-    const freqHtml = freq.map(({ cat, site }) => `<div class="freq-tile spot" data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" data-title="${esc(site.title)}" draggable="true">
+    const removeLabel = space ? "从工作区移除" : "从常用移除";
+    const freqHtml = freq.slice(0, dock.limit).map(({ cat, site }, i) => `<div class="freq-tile spot" data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" data-title="${esc(site.title)}" draggable="true">
       <a class="freq-main" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-cat="${cat.id}" data-id="${site.id}" data-url="${esc(site.url)}" data-title="${esc(site.title)}" title="${esc(site.title)} · ${esc(site.url)}">
-        <span class="freq-ico">${faviconHTML(site.url, site.title)}</span>
+        <span class="freq-ico">${faviconHTML(site.url, site.title)}${i < 8 ? `<kbd class="freq-key desktop-ui" aria-hidden="true">${i + 1}</kbd>` : ""}</span>
         <span class="freq-name" data-no-i18n>${esc(site.title)}</span>
-        ${site.pinned ? `<span class="freq-pin">${PIN_SVG}</span>` : ""}
+        ${space ? `<span class="space-host" data-no-i18n>${esc(hostOf(site.url))}</span>` : ""}
+        ${!space && site.pinned ? `<span class="freq-pin">${PIN_SVG}</span>` : ""}
       </a>
-      <button class="freq-remove" type="button" data-act="unpin-freq" data-cat="${cat.id}" data-id="${site.id}" title="从常用移除" aria-label="从常用移除">×</button>
+      <button class="freq-remove" type="button" data-act="unpin-freq" data-cat="${cat.id}" data-id="${site.id}" title="${removeLabel}" aria-label="${removeLabel}">×</button>
     </div>`).join("");
     const addTile = `<button class="freq-tile freq-add spot" type="button" data-act="add-frequent" title="手动添加常用">
         <span class="freq-add-ico">${icon("plus")}</span>
@@ -1395,30 +1558,56 @@
     const welcome = total ? "" : `<section class="card spot welcome-card anim" style="--i:1">
         <div>
           <h3>欢迎使用 Bento</h3>
-          <p>还没有网站。导入你浏览器里的书签，或手动添加常用网站。</p>
+          <p>从发现广场挑选工具，或粘贴网址加入收藏。</p>
         </div>
         <div class="welcome-actions">
+          <button class="btn" type="button" data-go="explore">从发现广场挑选</button>
           <button class="btn primary" type="button" data-act="add-site">添加第一个网站</button>
           <button class="btn" type="button" data-act="import-browser">导入书签</button>
         </div>
       </section>`;
-    const shortcuts = total ? `<section class="freq-section anim" style="--i:0">
-        <div class="section-head">
-          <h2>常用</h2>
-          <button class="manage-freq" data-act="manage-frequent" aria-pressed="${editing}">${editing ? "完成" : "管理"}</button>
-          <span class="section-sub">${sub}</span>
-          <button class="btn ghost sm" data-go="all">全部网站${icon("chev")}</button>
-        </div>
-        <div class="freq-row${freq.length ? "" : " is-empty"}">${freqHtml}${addTile}</div>
-      </section>` : welcome;
-    return `${shortcuts}
+    if (!total && !space && !state.workspaces.length) return welcome;
+    const hotkeys = freq.length ? `<span class="desk-hotkey desktop-ui" title="${TL("按顺序打开常用网站")}">Alt + ${freq.length > 1 ? "1–" + Math.min(freq.length, 8) : "1"}</span>` : "";
+    const actions = space ? desk.spaceActions(freq.length) : `<div class="space-actions">
+      <button class="manage-freq" data-act="manage-frequent" aria-pressed="${editing}">${editing ? "完成" : "管理"}</button>
+      <button class="add-freq-link desktop-ui" type="button" data-act="add-frequent">${icon("plus")}添加常用</button>
+      <button class="btn ghost sm" data-go="all">我的收藏${icon("chev")}</button>
+    </div>`;
+    const list = space && !freq.length
+      ? `<button class="space-empty" type="button" data-desk="edit-space">${icon("plus")}添加到工作区</button>`
+      : `<div class="freq-row${freq.length ? "" : " is-empty"}${space && freq.length <= 4 ? " short-space" : ""}">${freqHtml}${space ? "" : addTile}</div>`;
+    const rest = freq.length - dock.limit;
+    const pages = freq.length > 8 ? `<div class="dock-pages" data-no-i18n>
+      ${rest > 0 ? `<button type="button" data-act="more-shortcuts">${lang === "en" ? "Show more" : "展开更多"} · ${rest}</button>` : ""}
+      ${dock.limit > 8 ? `<button type="button" data-act="less-shortcuts">${lang === "en" ? "Collapse" : "收起"}</button>` : ""}
+    </div>` : "";
+    return `<section class="freq-section${space ? " named-space" : ""}">
+      <div class="section-head">${desk.workspaceTabs(hotkeys)}${actions}</div>
+      ${!total && !space ? welcome : list}${pages}
+    </section>`;
+  }
+  function refreshDock() {
+    const mount = $("homeDock");
+    if (!mount) return;
+    mount.innerHTML = homeDockHTML();
+    translateDOM(mount);
+  }
+  function homeHTML() {
+    return `<div id="homeDock">${homeDockHTML()}</div>
+      <div class="workspace-head desktop-ui"><h2>工作台</h2><div id="homeControls">
+        <button class="toolbar-btn help-btn" type="button" data-desk="help" aria-label="快捷键" title="快捷键 (?)" aria-keyshortcuts="?">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.3m3.55 0h.3m3.55 0h.3m3.55 0h.3M6 12h.3m3.55 0h.3m3.55 0h.3m3.55 0h.3M8 15h8"/>
+          </svg>
+        </button>
+      </div></div>
       <div class="home-grid">${homeWidgetsHTML()}</div>`;
   }
 
   function homeWidgetsHTML() {
     const cards = {
       hero: `
-          <div>
+          <div class="clock-info">
             <div class="hello" id="greeting"></div>
             <div class="clock" id="clock"></div>
             <div class="date" id="date"></div>
@@ -1431,51 +1620,288 @@
       `,
       weather: `
           <div class="card-head">
-            <div class="card-title">天气 <span id="weatherCity">${esc(state.city)}</span></div>
+            <div class="card-title">${icon("cloud", "widget-icon desktop-ui")}天气 <span id="weatherCity">${esc(state.city)}</span></div>
             <button class="spacer mini-btn" data-act="weather-refresh" title="刷新天气">${icon("refresh")}</button>
           </div>
           <div id="weatherBody"><div class="weather-skeleton"></div></div>
       `,
       todo: `
-          <div class="card-head"><div class="card-title">待办 <span id="todoCount">0</span></div><button class="mini-link" data-go="todos">全部</button></div>
+          <div class="card-head"><div class="card-title">${icon("check", "widget-icon desktop-ui")}待办 <span id="todoCount">0</span></div><button class="mini-link" data-go="todos">全部</button></div>
           <div class="todo-list" id="todoList"></div>
-          <form class="todo-add" id="todoForm">${icon("plus")}<input id="todoInput" type="text" placeholder="添加一件要做的事，回车确认" autocomplete="off" /></form>
+          <form class="todo-add" id="todoForm">${icon("plus")}<input id="todoInput" aria-label="添加待办" type="text" placeholder="添加一件要做的事，回车确认" autocomplete="off" /></form>
       `,
       notes: `
-          <div class="card-head"><div class="card-title">便签</div><span class="spacer saved-hint" id="savedHint">已保存</span><button class="mini-link" data-go="notes">展开</button></div>
-          <textarea id="note" placeholder="随手记点什么……内容会自动保存在本地"></textarea>
+          <div class="card-head"><div class="card-title">${icon("note", "widget-icon desktop-ui")}便签</div><span class="spacer saved-hint" id="savedHint">已保存</span><button class="mini-link" data-go="notes">展开</button></div>
+          <textarea id="note" aria-label="便签" placeholder="随手记点什么……内容会自动保存在本地"></textarea>
+          <div class="note-footer desktop-ui">
+            <span id="noteLength" data-no-i18n></span>
+            <button type="button" data-act="copy-note">${icon("duplicate")}复制便签</button>
+          </div>
       `,
       recent: `
-          <div class="card-head"><div class="card-title">最近打开</div></div>
+          <div class="card-head"><div class="card-title">${icon("history", "widget-icon desktop-ui")}最近打开</div></div>
           <div id="recentList"></div>
       `,
     };
-    const visible = state.homeWidgets.filter((widget) => widget.visible);
-    return visible.map(({ id }, i) => {
-      // Odd counts start with one row of three, then use pairs.
-      const span = visible.length === 1 ? 12 : (visible.length % 2 && i < 3 ? 4 : 6);
-      return `<section class="card spot ${id} span-${span} anim" style="--i:${i + 1}">${cards[id]}</section>`;
+    const visible = state.homeWidgets.filter(widget => widget.visible);
+    const spans = BentoDesk.columns(visible);
+    return visible.map(({ id, height }, i) => {
+      const label = TL(HOME_WIDGETS[id]) + " · " + TL("拖动排序，点击自定义首页");
+      const grip = visible.length < 2 ? "" : `<button type="button" class="widget-grip" draggable="true" title="${label}" aria-label="${label}">
+        <svg width="20" height="12" viewBox="0 0 20 12" fill="currentColor" aria-hidden="true">
+          <circle cx="4" cy="3" r="1.5"/><circle cx="10" cy="3" r="1.5"/><circle cx="16" cy="3" r="1.5"/>
+          <circle cx="4" cy="9" r="1.5"/><circle cx="10" cy="9" r="1.5"/><circle cx="16" cy="9" r="1.5"/>
+        </svg>
+      </button>`;
+      const handle = `<button class="widget-size" type="button" title="${TL("拖动调整大小，点击设置")}" aria-label="${TL(HOME_WIDGETS[id])} · ${TL("拖动调整大小，点击设置")}">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="m3 13 10-10m-4 10 4-4"/>
+        </svg>
+      </button>`;
+      return `<section class="card spot ${id} span-${spans[i]} anim" data-widget-id="${id}" data-height="${height}"
+        style="--i:${i + 1};--card-height:${height}px">${grip}${cards[id]}${handle}</section>`;
     }).join("");
   }
 
-  function openCustomHome() {
+  function applyWidgetLayout(list) {
+    const visible = list.filter(item => item.visible);
+    const spans = BentoDesk.columns(visible);
+    const cards = viewEl.querySelectorAll(".home-grid > [data-widget-id]");
+    if (cards.length !== visible.length) return;
+    cards.forEach((card, i) => {
+      card.classList.remove("span-4", "span-6", "span-8", "span-12");
+      card.classList.add("span-" + spans[i]);
+      card.dataset.height = visible[i].height;
+      card.style.setProperty("--card-height", visible[i].height + "px");
+    });
+  }
+
+  function moveWidget(source, target) {
+    const visible = state.homeWidgets.filter(w => w.visible);
+    const from = visible.findIndex(w => w.id === source.dataset.widgetId);
+    const to = visible.findIndex(w => w.id === target.dataset.widgetId);
+    if (from < 0 || to < 0 || from === to) return;
+    const ticket = desk.begin(["homeWidgets"]);
+    state.homeWidgets = BentoDesk.moveVisible(state.homeWidgets, from, to);
+    save();
+    desk.remember(ticket, TL("已调整组件顺序"));
+
+    // Keep the live inputs, drafts and textarea selection instead of rerendering.
+    source.classList.remove("anim");
+    if (from < to) target.after(source);
+    else target.before(source);
+    applyWidgetLayout(state.homeWidgets);
+  }
+
+  viewEl.addEventListener("click", e => {
+    if (e.target.closest(".widget-grip")) openCustomHome(e.target.closest("[data-widget-id]").dataset.widgetId);
+  });
+  viewEl.addEventListener("pointerdown", e => {
+    const grip = e.target.closest(".widget-grip");
+    if (grip) grip.draggable = e.pointerType === "mouse";
+  });
+  viewEl.addEventListener("dragstart", e => {
+    const grip = e.target.closest(".widget-grip");
+    if (!grip || !grip.draggable || smallScreen.matches) return;
+    const source = grip.closest("[data-widget-id]");
+    const grid = source.parentElement;
+    const box = source.getBoundingClientRect();
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("application/x-bento-widget", source.dataset.widgetId);
+    e.dataTransfer.setDragImage(source, e.clientX - box.left, e.clientY - box.top);
+    source.classList.add("widget-dragging");
+
+    const drag = new AbortController();
+    const options = { signal: drag.signal };
+    let active = null;
+    const highlight = card => {
+      if (card === active) return;
+      active?.classList.remove("widget-drop-target");
+      active = card;
+      active?.classList.add("widget-drop-target");
+    };
+    const finish = () => {
+      drag.abort();
+      highlight(null);
+      source.classList.remove("widget-dragging");
+    };
+    grid.addEventListener("dragover", event => {
+      const card = event.target.closest("[data-widget-id]");
+      highlight(card === source ? null : card);
+      if (!active) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+    }, options);
+    grid.addEventListener("dragleave", event => {
+      if (!grid.contains(event.relatedTarget)) highlight(null);
+    }, options);
+    grid.addEventListener("drop", event => {
+      event.preventDefault();
+      const target = event.target.closest("[data-widget-id]");
+      finish();
+      if (target && target !== source && !smallScreen.matches) moveWidget(source, target);
+    }, options);
+    grip.addEventListener("dragend", finish, options);
+  });
+
+  // Preview the size on the live grid. A pointer cancellation or Escape never
+  // writes a draft to storage, and a resize does not recreate input elements.
+  viewEl.addEventListener("pointerdown", e => {
+    const handle = e.target.closest(".widget-size");
+    if (!handle || e.button !== 0 || !e.isPrimary || smallScreen.matches) return;
+    const card = handle.closest("[data-widget-id]");
+    const grid = card.parentElement;
+    const start = card.getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+    const pitch = (grid.clientWidth + gap) / 12;
+    const items = normalizeHomeWidgets(state.homeWidgets);
+    const target = items.find(item => item.id === card.dataset.widgetId);
+    if (!target) return;
+    const initial = JSON.stringify(state.homeWidgets);
+    const original = { ...target };
+    const key = storageKey();
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    let dragged = false;
+    const badge = document.createElement("div");
+    badge.className = "resize-label";
+    handle.setPointerCapture(e.pointerId);
+    function finish(commit) {
+      controller.abort();
+      if (handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
+      badge.remove();
+      document.body.classList.remove("sizing-widget");
+      card.classList.remove("is-sizing");
+      if (!grid.isConnected || key !== storageKey()) return;
+      if (!commit || JSON.stringify(state.homeWidgets) !== initial) {
+        applyWidgetLayout(state.homeWidgets);
+        return;
+      }
+      if (!dragged) { openCustomHome(target.id); return; }
+      if (target.span === original.span && target.height === original.height) return;
+      const ticket = desk.begin(["homeWidgets"]);
+      state.homeWidgets = items;
+      save();
+      desk.remember(ticket, TL("已调整组件大小"));
+      renderTodos();
+      renderRecent();
+    }
+    handle.addEventListener("pointermove", ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY;
+      if (!dragged && Math.hypot(dx,dy) < 6) return;
+      if (!dragged) {
+        dragged = true;
+        document.body.classList.add("sizing-widget");
+        card.classList.add("is-sizing");
+        document.body.append(badge);
+      }
+      const columns = (start.width + gap + dx) / pitch;
+      const canChangeWidth = grid.closest(".content").clientWidth > 915;
+      target.span = Math.abs(dx) >= 12 && canChangeWidth
+        ? [4,6,8,12].reduce((a,b) => Math.abs(columns-a) <= Math.abs(columns-b) ? a : b)
+        : original.span;
+      target.height = Math.abs(dy) >= 10
+        ? Math.max(180, Math.min(560, Math.round((start.height + dy) / 10) * 10))
+        : original.height;
+      applyWidgetLayout(items);
+      badge.textContent = `${Math.round(card.offsetWidth)} × ${Math.round(card.offsetHeight)}`;
+      badge.style.left = Math.max(8, Math.min(innerWidth - 126, ev.clientX + 12)) + "px";
+      badge.style.top = Math.max(8, Math.min(innerHeight - 52, ev.clientY + 14)) + "px";
+    }, options);
+    handle.addEventListener("pointerup", () => finish(true), options);
+    handle.addEventListener("lostpointercapture", () => finish(false), options);
+    window.addEventListener("blur", () => finish(false), options);
+    window.addEventListener("resize", () => finish(false), options);
+    document.addEventListener("keydown", ev => {
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); finish(false); }
+    }, { ...options, capture: true });
+  });
+  viewEl.addEventListener("click", e => {
+    const handle = e.target.closest(".widget-size");
+    if (handle && !e.detail) openCustomHome(handle.closest("[data-widget-id]").dataset.widgetId);
+  });
+
+  function openCustomHome(focusWidget) {
     let draft = normalizeHomeWidgets(state.homeWidgets);
+    const before = JSON.stringify(draft);
     const dialog = document.createElement("dialog");
     dialog.id = "customHomeDlg";
     dialog.className = "menu-dlg";
     dialog.setAttribute("aria-labelledby", "customHomeTitle");
     dialog.innerHTML = `<form class="dlg-body" method="dialog">
       <div class="dlg-title" id="customHomeTitle">自定义首页</div>
+      <div class="widget-table-head desktop-ui"><span>组件</span><span>宽度</span><span>高度</span><span>顺序</span></div>
       <div class="home-widget-list"></div>
+      <div class="widget-preview desktop-ui">
+        <h3>布局预览</h3>
+        <div class="widget-map" data-no-i18n></div>
+        <p>在预览中拖动排序，点击组件可设置尺寸。</p>
+      </div>
+      <p class="size-help desktop-ui">同一行按最高的组件对齐。窄窗口会自动调整列数。</p>
       <div class="dlg-actions">
         <button class="btn ghost" type="button" data-defaults>恢复默认</button>
-        <button class="btn" value="cancel">取消</button>
+        <button class="btn" type="button" value="cancel">取消</button>
         <button class="btn primary" value="save">保存</button>
       </div>
     </form>`;
     const list = dialog.querySelector(".home-widget-list");
+    const map = dialog.querySelector(".widget-map");
+    function paintMap() {
+      const visible = draft.filter(w => w.visible);
+      const narrow = document.querySelector(".content").clientWidth <= 915;
+      const spans = BentoDesk.columns(visible);
+      map.innerHTML = visible.map(({id,height},i) => {
+        const single = i === visible.length - 1 && i % 2 === 0;
+        const width = narrow ? (single || spans[i] > 6 ? 12 : 6) : spans[i];
+        const label = TL(HOME_WIDGETS[id]);
+        return `<button type="button" draggable="true" data-preview="${id}" data-slot="${i}"
+          style="grid-column:span ${width};min-height:${Math.round((height || 228) / 5)}px"
+          title="${esc(label)}" aria-label="${esc(label)}">${esc(label)}</button>`;
+      }).join("") || `<span class="widget-map-empty">${TL("未勾选组件")}</span>`;
+      highlight(document.activeElement);
+    }
+    function highlight(el) {
+      const i = el?.closest(".home-widget-row")?.dataset.index;
+      for (const tile of map.querySelectorAll("button")) {
+        tile.classList.toggle("active", tile.dataset.preview === draft[i]?.id);
+      }
+    }
+    list.addEventListener("focusin", e => highlight(e.target));
+    list.addEventListener("focusout", () => highlight(null));
+    map.onclick = e => {
+      const tile = e.target.closest("[data-preview]");
+      if (tile) list.children[draft.findIndex(w => w.id === tile.dataset.preview)].querySelector("select").focus();
+    };
+    let from = -1;
+    const clearTarget = () => map.querySelector(".target")?.classList.remove("target");
+    map.ondragstart = e => {
+      const item = e.target.closest("[data-slot]");
+      if (!item) return;
+      from = Number(item.dataset.slot);
+      e.dataTransfer.setData("application/x-bento-preview", String(from));
+      e.dataTransfer.effectAllowed = "move";
+    };
+    map.ondragover = e => {
+      if (from < 0) return;
+      e.preventDefault();
+      clearTarget();
+      e.target.closest("[data-slot]")?.classList.add("target");
+    };
+    map.ondrop = e => {
+      if (from < 0) return;
+      e.preventDefault();
+      const row = e.target.closest("[data-slot]");
+      if (row) {
+        draft = BentoDesk.moveVisible(draft, from, Number(row.dataset.slot));
+        renderRows();
+      }
+      from = -1;
+      clearTarget();
+    };
+    map.ondragend = () => { from = -1; clearTarget(); };
     function renderRows() {
-      list.innerHTML = draft.map(({ id, visible }, i) => {
+      list.innerHTML = draft.map(({ id, visible, span, height }, i) => {
         const name = TL(HOME_WIDGETS[id]);
         const move = (step) => {
           const label = TL(step < 0 ? "上移" : "下移") + " · " + name;
@@ -1486,12 +1912,23 @@
         };
         return `<div class="home-widget-row" data-index="${i}">
           <label><input type="checkbox" ${visible ? "checked" : ""}><span>${name}</span></label>
-          ${move(-1)}${move(1)}
+          <select class="desktop-ui" data-size="span" aria-label="${name} · ${TL("宽度")}">
+            ${[0,4,6,8,12].map((n,j) => `<option value="${n}" ${n === span ? "selected" : ""}>${[TL("自动"),"1/3","1/2","2/3",TL("全宽")][j]}</option>`).join("")}
+          </select>
+          <select class="desktop-ui" data-size="height" aria-label="${name} · ${TL("高度")}">
+            ${[...new Set([0,200,260,340,440,height])].sort((a,b) => a-b).map(n =>
+              `<option value="${n}" ${n === height ? "selected" : ""}>${n ? n+" px" : TL("自动")}</option>`).join("")}
+          </select>
+          <div class="widget-order">${move(-1)}${move(1)}</div>
         </div>`;
       }).join("");
+      paintMap();
     }
     list.addEventListener("change", (e) => {
-      draft[e.target.closest(".home-widget-row").dataset.index].visible = e.target.checked;
+      const item = draft[e.target.closest(".home-widget-row").dataset.index];
+      if (e.target.dataset.size) item[e.target.dataset.size] = Number(e.target.value);
+      else item.visible = e.target.checked;
+      paintMap();
     });
     list.addEventListener("click", (e) => {
       const button = e.target.closest("[data-move]");
@@ -1508,27 +1945,40 @@
       draft = normalizeHomeWidgets();
       renderRows();
     });
-    dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.querySelector('[value="cancel"]').onclick = () => dialog.close("cancel");
+    window.addEventListener("resize", paintMap);
+    dialog.addEventListener("click", e => {
+      if (e.target === dialog && JSON.stringify(draft) === before) dialog.close();
+    });
     dialog.addEventListener("close", () => {
+      window.removeEventListener("resize", paintMap);
       dialog.remove();
-      if (dialog.returnValue !== "save") return;
+      if (dialog.returnValue !== "save" || JSON.stringify(draft) === before) return;
+      readSharedState();
+      if (JSON.stringify(state.homeWidgets) !== before) {
+        toast(lang === "en" ? "Layout changed in another tab. Reopen the editor." : "其他标签页已更新布局，请重新打开设置");
+        return;
+      }
+      const ticket = desk.begin(["homeWidgets"]);
       state.homeWidgets = draft;
       save();
       if (view.type === "home") renderView();
+      desk.remember(ticket, TL("已更新首页布局"));
     });
     document.body.append(dialog);
     renderRows();
     translateDOM(dialog);
     dialog.showModal();
+    const index = draft.findIndex(w => w.id === focusWidget);
+    if (index >= 0) list.children[index].querySelector("select").focus();
   }
-  $("customHomeBtn")?.addEventListener("click", openCustomHome);
+  $("customHomeBtn")?.addEventListener("click", () => openCustomHome());
 
   const freqDlg = $("freqDlg");
   function freqPickRowsHTML(qRaw) {
     const q = String(qRaw || "").trim().toLowerCase();
-    const rows = allSites()
-      .filter((x) => !q || matchSite((x.site.title + " " + hostOf(x.site.url) + " " + x.cat.name).toLowerCase(), q))
-      .sort((a, b) => Number(!!b.site.pinned) - Number(!!a.site.pinned));
+    const rows = rankedSites(q, true);
+    if (!q) rows.sort((a, b) => Number(!!b.site.pinned) - Number(!!a.site.pinned));
     if (!rows.length) {
       return `<div class="empty-note">${esc(q ? "没有匹配的网站" : "还没有网站，先点工具栏「导入书签」或添加网站。")}</div>`;
     }
@@ -1550,7 +2000,7 @@
     renderFreqPicker();
     translateDOM(freqDlg);
     freqDlg.showModal();
-    setTimeout(() => $("freqSearch").focus(), 40);
+    $("freqSearch").focus();
   }
   $("freqCreate").addEventListener("click", () => {
     const text = $("freqSearch").value.trim();
@@ -1574,27 +2024,111 @@
     toast(site.pinned ? "已加入常用" : "已从常用移除");
   });
 
+  // The preferred desktop layout is local to this browser.
+  const layoutKey = "bento-desktop-site-layout";
+  viewEl.dataset.layout = store.getItem(layoutKey) === "list" ? "list" : "grid";
+  function siteLayoutControls() {
+    return `<div class="site-layout desktop-ui" role="group" aria-label="网站视图">
+      ${["grid", "list"].map(key => {
+        const label = key === "grid" ? "网格视图" : "列表视图";
+        return `<button type="button" data-layout="${key}" title="${label}" aria-label="${label}" aria-pressed="${viewEl.dataset.layout === key}">${icon(key)}</button>`;
+      }).join("")}
+    </div>`;
+  }
+  viewEl.addEventListener("click", e => {
+    const button = e.target.closest("button[data-layout]");
+    if (!button) return;
+    const mode = button.dataset.layout;
+    viewEl.dataset.layout = mode;
+    button.parentElement.querySelectorAll("button").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
+    try { store.setItem(layoutKey, mode); } catch { /* the current view still works */ }
+  });
+
+  // The filtered data set is independent of the DOM. Keep full counts, group
+  // selection and keyboard navigation while only building the visible batch.
+  let listing = null;
+  const moreObserver = typeof IntersectionObserver === "undefined" ? null :
+    new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting && entry.target === $("moreSites")) paintMore();
+      }
+    }, { root: viewScroll, rootMargin: "0px 0px 240px" });
+
+  function prepareListing(groups, q, single) {
+    const rows = [];
+    const byCategory = new Map();
+    for (const [cat, items] of groups) {
+      byCategory.set(cat.id, [cat, items]);
+      for (const site of items) rows.push({cat,site});
+    }
+    if (!rows.length) desk.stopSelecting();
+    const key = JSON.stringify([view.type, view.catId, q, groups.size]);
+    const keep = key === listing?.key ? listing.painted : 0;
+    listing = { key, groups: [...groups], byCategory, rows, q, single, index: 0, offset: 0, painted: 0, keep };
+    return rows.length;
+  }
+  function libraryBody() {
+    return `<div id="siteCollection" class="all-groups${listing.q ? " searching" : ""}"></div>
+      <button type="button" class="more-sites" id="moreSites" data-no-i18n hidden></button>`;
+  }
+  function paintMore(first = false) {
+    const list = listing;
+    const mount = $("siteCollection");
+    if (!list || !mount) return;
+    let budget = list.q ? 48 : 84;
+    if (first) budget = Math.max(budget, list.keep);
+    while (budget > 0 && list.index < list.groups.length) {
+      const [cat, items] = list.groups[list.index];
+      if (!list.offset) {
+        const grid = `<div class="tile-grid" data-cat="${esc(cat.id)}"></div>`;
+        mount.insertAdjacentHTML("beforeend", list.single ? grid : `<section class="all-group" data-cat="${esc(cat.id)}">
+          <div class="group-head"><span class="group-ico" style="--hue:${catHue(cat.name)}">${icon(catIconKey(cat.name))}</span>
+          <h3 data-no-i18n>${esc(cat.name)}</h3><span class="group-count">${items.length}</span></div>${grid}</section>`);
+      }
+      const grid = list.single ? mount.lastElementChild : mount.lastElementChild.lastElementChild;
+      const batch = items.slice(list.offset, list.offset + budget);
+      grid.insertAdjacentHTML("beforeend", batch.map((site,i) => tileHTML(cat,site,i,list.q)).join(""));
+      list.offset += batch.length;
+      list.painted += batch.length;
+      budget -= Math.max(1, batch.length);
+      if (list.offset >= items.length) { list.index++; list.offset = 0; }
+    }
+    const more = $("moreSites");
+    moreObserver?.unobserve(more);
+    more.hidden = list.index === list.groups.length;
+    if (!more.hidden) {
+      more.textContent = (lang === "en" ? "Show more" : "显示更多") + " · " + list.painted + " / " + list.rows.length;
+      more.onclick = () => paintMore();
+      moreObserver?.observe(more);
+    }
+    desk.bindSelection(!first);
+  }
+
   function categoryViewHTML(catId) {
     const cat = state.categories.find((c) => c.id === catId);
     if (!cat) return `<div class="empty-note">分类不存在</div>`;
     const hue = catHue(cat.name);
-    const tiles = cat.items.map((s, i) => tileHTML(cat, s, i)).join("");
+    prepareListing(new Map([[cat, cat.items]]), "", true);
     return `<div class="view-head anim" style="--i:0">
         <span class="view-icon" style="--hue:${hue}">${icon(catIconKey(cat.name))}</span>
         <div class="view-head-text"><h2 data-no-i18n>${esc(cat.name)}</h2><span>${cat.items.length} 个网站 · 拖拽排序，拖到左侧分类可移动</span></div>
         <div class="view-head-actions">
+          ${desk.libraryTools(cat.items.length)}
+          ${siteLayoutControls()}
           <button class="btn primary" data-act="add-site" data-cat="${cat.id}">${icon("plus")} 添加网站</button>
           <button class="btn ghost" data-act="edit-cat" data-cat="${cat.id}">编辑分类</button>
         </div>
       </div>
+      ${desk.selectionBar()}
       ${cat.items.length
-        ? `<div class="tile-grid" data-cat="${cat.id}">${tiles}</div>`
+        ? libraryBody()
         : `<div class="empty-note">这个分类还没有网站，点右上角「添加网站」。</div>`}`;
   }
 
   function allHTML() {
     const intent = searchIntent(searchInput.value.trim());
     const q = intent.filter;
+    const duplicates = desk.duplicateFilter(q);
     // Rank matches before building cards. Keep each category intact for drag and drop.
     const matches = new Map();
     if (q) {
@@ -1603,35 +2137,46 @@
         matches.get(cat).push(site);
       }
     } else {
-      for (const cat of state.categories) matches.set(cat, cat.items);
+      for (const cat of state.categories) {
+        const items = duplicates ? cat.items.filter(site => duplicates.has(desk.siteKey(cat, site))) : cat.items;
+        if (items.length || !duplicates) matches.set(cat, items);
+      }
     }
-    let total = 0;
-    const groups = Array.from(matches, ([cat, items]) => {
-      total += items.length;
-      const hue = catHue(cat.name);
-      const tiles = items.map((s, i) => tileHTML(cat, s, i, q)).join("");
-      return `<section class="all-group" data-cat="${cat.id}">
-        <div class="group-head"><span class="group-ico" style="--hue:${hue}">${icon(catIconKey(cat.name))}</span><h3 data-no-i18n>${esc(cat.name)}</h3><span class="group-count">${items.length}</span></div>
-        <div class="tile-grid">${tiles}</div>
-      </section>`;
-    }).join("");
-    const title = q ? (lang === "en" ? "Search results" : "搜索结果") : "全部网站";
+    const total = prepareListing(matches, q, false);
+    const title = q ? (lang === "en" ? "Search results" : "搜索结果") : "我的收藏";
+    const canBookmark = intent.url && safeUrl(intent.url) && !listing.rows.some(row => normKey(row.site.url) === intent.url);
     return `<div class="view-head${q ? "" : " anim"}" style="--i:0">
         <span class="view-icon all-icon">${icon("grid")}</span>
         <div class="view-head-text"><h2>${title}</h2><span>${total} 个网站 · ${matches.size} 个分类</span></div>
+        ${desk.libraryTools(total, !q)}
+        ${siteLayoutControls()}
       </div>
-      ${q ? `<a class="btn search-action" data-no-i18n href="${esc(intent.target)}" target="_blank" rel="noopener noreferrer">
-        <span>${esc(intent.label)}</span></a>` : ""}
-      <div class="all-groups${q ? " searching" : ""}">${groups}</div>
+      ${desk.selectionBar()}
+      ${q ? `<div class="search-actions"><a class="btn search-action" data-no-i18n href="${esc(intent.target)}" target="_blank" rel="noopener noreferrer">
+        <span>${esc(intent.label)}</span></a>
+        ${canBookmark ? `<button class="btn" data-act="bookmark-search">${icon("plus")}收藏此网址</button>` : ""}</div>` : ""}
+      ${libraryBody()}
+      ${!q && !total ? `<div class="catalog-empty">${icon("bookmark")}<h3>尚未收藏网站</h3>
+        <button class="btn primary" type="button" data-go="explore">从发现广场挑选</button></div>` : ""}
       <div class="empty-note${q && !total && !intent.direct ? "" : " hidden"}" id="noResults">没有找到匹配的网站</div>`;
   }
 
-  function renderView() {
+  function renderView(restoreItems = 0) {
+    preserveDrafts();
+    moreObserver?.disconnect();
+    if (!["all","category"].includes(view.type)) listing = null;
     setText($("viewTitle"), viewTitleText());
-    if (view.type === "home") viewEl.innerHTML = homeHTML();
+    if (view.type === "explore") viewEl.innerHTML = directory.exploreHTML();
+    else if (view.type === "templates") viewEl.innerHTML = directory.templateHTML();
+    else if (view.type === "home") viewEl.innerHTML = homeHTML();
     else if (view.type === "all") viewEl.innerHTML = allHTML();
     else if (view.type === "category") viewEl.innerHTML = categoryViewHTML(view.catId);
     else viewEl.innerHTML = otherViewHTML(view.type);
+    restoreDrafts();
+    positionHomeControl();
+    viewEl.classList.remove("selecting");
+    const hero = viewEl.querySelector(".home-grid .hero");
+    if (hero) hero.prepend($("clockLandscape").content.cloneNode(true));
 
     if (view.type === "home") {
       tick();
@@ -1640,10 +2185,8 @@
       renderNotes();
       renderRecent();
       paintWeatherState();
-    } else if (view.type === "all") {
-      paintSearchNav();
-    } else if (view.type === "category") {
-      /* static tiles */
+    } else if (view.type === "all" || view.type === "category") {
+      // The collection is inserted after the static labels have been localized.
     } else if (view.type === "todos") {
       renderTodos();
     } else if (view.type === "notes") {
@@ -1659,6 +2202,12 @@
       if (sh) sh.classList.add("hidden");
     }
     translateDOM(viewEl);
+    if ($("siteCollection")) {
+      if (restoreItems > 0) listing.keep = Math.max(listing.keep, restoreItems);
+      paintMore(true);
+    }
+    if (view.type === "all") paintSearchNav();
+    directory.updateSearch();
   }
 
   function updateStats() {
@@ -1691,7 +2240,7 @@
     const web = engine.url + encodeURIComponent(terms);
     return {
       filter: (url ? hostOf(url) : terms).toLowerCase(),
-      direct: !!(url || prefix), target: url || web, web, label,
+      direct: !!(url || prefix), url, target: url || web, web, label,
       hint: url ? (lang === "en" ? "Open URL" : "打开网址") : name,
     };
   }
@@ -1704,7 +2253,7 @@
     const raw = searchInput.value.trim();
     const hint = $("searchHint");
     viewEl.querySelector(".tile.search-active")?.classList.remove("search-active");
-    if (!raw || view.type !== "all") {
+    if (!raw || view.type !== "all" || desk.selecting) {
       searchActive = -1;
       hint.classList.add("hidden");
       return;
@@ -1717,7 +2266,7 @@
     if (active) {
       active.classList.add("search-active");
       if (scroll) active.scrollIntoView({ block: "nearest" });
-      setText(hint, `${searchActive + 1}/${tiles.length} · ↑↓ 选择`);
+      setText(hint, `${searchActive + 1}/${listing.rows.length} · ↑↓ 选择`);
     } else {
       setText(hint, `↵ ${intent.hint}`);
     }
@@ -1729,7 +2278,28 @@
     renderView();
     viewScroll.scrollTop = 0;
   }
+  function clearSearch() {
+    desk.leaveView();
+    searchInput.value = "";
+    if (directory.isExplore()) { directory.onQuery(); return; }
+    if (searchOrigin) {
+      const { previous, top, painted } = searchOrigin;
+      const valid = previous.type !== "category" || state.categories.some(cat => cat.id === previous.catId);
+      if (valid) go(previous, {top, painted});
+      else go({ type: "home" });
+    } else applySearchFilter();
+  }
+  $("clearSearch").addEventListener("click", () => {
+    clearSearch();
+    searchInput.focus();
+  });
   searchInput.addEventListener("input", () => {
+    if (directory.isExplore()) { directory.onQuery(); return; }
+    desk.leaveView();
+    if (!searchInput.value && searchOrigin) { clearSearch(); return; }
+    if (searchInput.value.trim() && !smallScreen.matches && !searchOrigin) {
+      searchOrigin = { previous: view, top: viewScroll.scrollTop, painted: listing?.painted || 0 };
+    }
     if (searchInput.value.trim() && view.type !== "all") {
       view = { type: "all" };
       renderSidebar();
@@ -1742,22 +2312,33 @@
     return true;
   }
   searchInput.addEventListener("keydown", (e) => {
-    if (composing(e)) return;
+    if (composing(e) || directory.searchKey(e)) return;
     const raw = searchInput.value.trim();
-    if (e.key === "Escape") { searchInput.value = ""; applySearchFilter(); searchInput.blur(); return; }
+    if (e.key === "Escape") {
+      if (desk.selecting) return;
+      e.preventDefault();
+      clearSearch();
+      searchInput.blur();
+      return;
+    }
     if (!raw) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (desk.selecting) return;
+      if (e.key === "ArrowDown" && listing && searchActive === listing.painted - 1 && listing.painted < listing.rows.length) paintMore();
       const tiles = searchTiles();
       if (!tiles.length) return;
       e.preventDefault();
       const step = e.key === "ArrowDown" ? 1 : -1;
-      if (searchActive < 0) searchActive = step > 0 ? 0 : tiles.length - 1;
+      // Do not wrap to the end of an arbitrary batch as if it was the last result.
+      if (step < 0 && searchActive <= 0 && tiles.length < listing.rows.length) searchActive = 0;
+      else if (searchActive < 0) searchActive = step > 0 ? 0 : tiles.length - 1;
       else searchActive = (searchActive + step + tiles.length) % tiles.length;
       paintSearchNav(true);
       return;
     }
     if (e.key !== "Enter") return;
     e.preventDefault();
+    if (desk.selecting) return;
     const forceWeb = e.ctrlKey || e.metaKey;
     const active = !forceWeb && viewEl.querySelector(".tile.search-active");
     if (active) {
@@ -1805,12 +2386,12 @@
     if (type === "todos") {
       return `<div class="view-head anim" style="--i:0">
           <span class="view-icon" style="--hue:150">${icon("check")}</span>
-          <div class="view-head-text"><h2>待办</h2><span>点击圆点切换优先级 · 拖拽排序</span></div>
+          <div class="view-head-text"><h2>待办</h2><span>点击文字编辑，拖动行可排序</span></div>
         </div>
         <section class="card spot todo-page anim" style="--i:1">
-          <div class="card-head"><div class="card-title">待办 <span id="todoCount">0</span></div></div>
+          <div class="todo-tabs" id="todoFilters" data-no-i18n></div>
+          <form class="todo-add" id="todoForm">${icon("plus")}<input id="todoInput" aria-label="添加待办" type="text" placeholder="添加一件要做的事，回车确认" autocomplete="off" /></form>
           <div class="todo-list full" id="todoList"></div>
-          <form class="todo-add" id="todoForm">${icon("plus")}<input id="todoInput" type="text" placeholder="添加一件要做的事，回车确认" autocomplete="off" /></form>
           <div class="todo-hint">圆点：普通 → 中 → 高 优先级</div>
         </section>`;
     }
@@ -1821,7 +2402,11 @@
         </div>
         <section class="card spot notes-page anim" style="--i:1">
           <div class="card-head"><div class="card-title">便签</div><span class="spacer saved-hint" id="savedHint">已保存</span></div>
-          <textarea id="note" placeholder="随手记点什么……内容会自动保存在本地"></textarea>
+          <textarea id="note" aria-label="便签" placeholder="随手记点什么……内容会自动保存在本地"></textarea>
+          <div class="note-footer">
+            <span id="noteLength" data-no-i18n></span>
+            <button type="button" data-act="copy-note">${icon("duplicate")}复制便签</button>
+          </div>
         </section>`;
     }
     if (type === "pomodoro") {
@@ -1907,23 +2492,105 @@
     if (c) c.textContent = state.todos.length ? `${left} / ${state.todos.length}` : "0";
     const st = $("statTodos");
     if (st) st.textContent = left;
-    if (!state.todos.length) {
-      mount.innerHTML = '<div class="empty-note">没有待办，添加一条试试。</div>';
+    const filters = $("todoFilters");
+    const done = state.todos.length - left;
+    const en = lang === "en";
+    if (filters) {
+      filters.innerHTML = [
+        ["all", en ? "All" : "全部", state.todos.length],
+        ["open", en ? "To do" : "待完成", left],
+        ["done", en ? "Done" : "已完成", done]
+      ].map(([key,name,count]) => `<button type="button" data-todo-filter="${key}" aria-pressed="${todoFilter === key}">${name} · ${count}</button>`).join("") +
+        (done && todoFilter !== "open" ? `<button type="button" data-act="clear-completed">${en ? "Clear completed" : "清理已完成"}</button>` : "");
+    }
+    const visible = filters && todoFilter !== "all" ? state.todos.filter(t => t.done === (todoFilter === "done")) : state.todos;
+    if (!visible.length) {
+      const msg = !state.todos.length ? "没有待办，添加一条试试。" :
+        todoFilter === "open" ? (en ? "All done" : "待办已全部完成") : (en ? "No completed tasks" : "还没有已完成的待办");
+      mount.innerHTML = `<div class="empty-note">${msg}</div>`;
       translateDOM(mount);
       return;
     }
-    const limit = view.type === "home" ? 4 : 200;
-    const list = state.todos.slice(0, limit);
-    mount.innerHTML = list.map((t) => `<div class="todo-item ${t.done ? "done" : ""}" data-id="${t.id}" draggable="true">
-        <button class="todo-check" data-act="toggle-todo" title="${t.done ? "标记为未完成" : "完成"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5L20 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    const height = smallScreen.matches ? 0 : Number(mount.closest(".todo")?.dataset.height || 0);
+    const limit = view.type === "home" ? Math.max(4, Math.floor((height - 110) / 33)) : todoLimit;
+    const list = visible.slice(0, limit);
+    mount.innerHTML = list.map((t) => `<div class="todo-item ${t.done ? "done" : ""}" data-id="${esc(t.id)}" draggable="true">
+        <button class="todo-check" aria-pressed="${t.done}" aria-label="${esc(t.text)}" data-act="toggle-todo" title="${t.done ? "标记为未完成" : "完成"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5L20 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="todo-prio${t.priority ? " p" + t.priority : ""}" data-act="prio-todo" title="点击切换优先级"></button>
-        <span class="todo-text" data-no-i18n>${esc(t.text)}</span>
+        <button class="todo-text" data-no-i18n data-act="edit-todo" title="${esc(t.text)}">${esc(t.text)}</button>
         <button class="todo-del" data-act="del-todo" title="删除">×</button>
       </div>`).join("");
-    if (view.type === "home" && state.todos.length > limit) {
-      mount.insertAdjacentHTML("beforeend", `<div class="empty-note" style="padding:4px 8px">还有 ${state.todos.length - limit} 条…</div>`);
+    if (visible.length > limit) {
+      const label = en ? "Show more" : "显示更多";
+      const action = filters ? 'data-act="more-todos"' : 'data-go="todos"';
+      mount.insertAdjacentHTML("beforeend", `<button class="todo-more mini-link" ${action}>${label} · ${visible.length-limit}</button>`);
     }
     translateDOM(mount);
+  }
+
+  function editTodo(button, task) {
+    const row = button.closest(".todo-item");
+    const input = document.createElement("input");
+    input.className = "todo-edit";
+    input.value = task.text;
+    input.setAttribute("aria-label", TL("编辑待办"));
+    input.autocomplete = "off";
+    const previous = task.text;
+    row.draggable = false;
+    button.hidden = true;
+    button.after(input);
+    function finish(commit, focus = false) {
+      if (!input.isConnected) return;
+      input.removeEventListener("blur", saveOnBlur);
+      input.remove();
+      button.hidden = false;
+      row.draggable = true;
+      const text = input.value.trim();
+      if (commit && text && text !== previous) {
+        const current = state.todos.find(t => t.id === task.id);
+        if (!current || current.text !== previous) {
+          renderTodos();
+          toast(lang === "en" ? "Task changed elsewhere" : "这条待办已在其他页面更新");
+          return;
+        }
+        const ticket = desk.begin(["todos"]);
+        current.text = text;
+        button.textContent = button.title = text;
+        row.querySelector(".todo-check").setAttribute("aria-label",text);
+        save();
+        desk.remember(ticket, TL("已更新待办"));
+      }
+      if (focus) button.focus({preventScroll:true});
+    }
+    const saveOnBlur = () => finish(true);
+    input.addEventListener("blur", saveOnBlur);
+    input.addEventListener("keydown", e => {
+      if (composing(e) || !["Enter","Escape"].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      finish(e.key === "Enter", true);
+    });
+    input.focus();
+    input.select();
+  }
+
+  function clearCompleted() {
+    const en = lang === "en";
+    const completed = state.todos.filter(t => t.done);
+    if (!completed.length) return;
+    desk.confirmAction(en ? "Clear completed tasks?" : "清理已完成的待办？",
+      en ? `Remove ${completed.length} completed tasks. Unfinished ones will stay.`
+        : `将移除 ${completed.length} 条已完成的待办，未完成的会保留。`,
+      en ? "Clear" : "确认清理", () => {
+        readSharedState();
+        const ids = new Map(completed.map(t => [t.id, t.text]));
+        const keep = state.todos.filter(t => !t.done || ids.get(t.id) !== t.text);
+        if (keep.length === state.todos.length) return;
+        desk.change(["todos"], () => {
+          state.todos = keep;
+          todoFilter = "all";
+        }, en ? "Completed tasks cleared" : "已清理已完成的待办");
+      });
   }
 
   let noteStatusTimer = null;
@@ -1937,7 +2604,14 @@
     hint.classList.add("show");
     if (!warning) noteStatusTimer = setTimeout(() => hint.classList.remove("show"), 1200);
   }
+  function updateNoteFooter() {
+    if (!$("noteLength")) return;
+    const size = Array.from(state.note).length;
+    $("noteLength").textContent = lang === "en" ? `${size} characters` : `${size} 字`;
+    viewEl.querySelector('[data-act="copy-note"]').disabled = !size;
+  }
   function renderNotes() {
+    updateNoteFooter();
     const ta = $("note");
     if (ta) ta.value = state.note;
     const hint = $("savedHint");
@@ -1946,6 +2620,7 @@
   }
   function handleNoteInput(ta) {
     state.note = ta.value;
+    updateNoteFooter();
     noteDirty = true;
     showNoteStatus("保存中…");
     save(350);
@@ -1958,14 +2633,22 @@
       .map((x) => ({ ...x, hit: state.hits[x.site.url] || { count: 0, last: 0 } }))
       .filter((x) => x.hit.count > 0)
       .sort((a, b) => b.hit.last - a.hit.last)
-      .slice(0, 6);
+      .slice(0, !smallScreen.matches && Number(mount.closest(".recent")?.dataset.height || 0) >= 300 ? 12 : 6);
     if (!rows.length) {
-      mount.innerHTML = '<div class="recent-empty">打开过的网站会按时间出现在这里。</div>';
+      mount.innerHTML = `<div class="recent-empty">${icon("history", "desktop-ui")}<span>打开过的网站会按时间出现在这里。</span></div>`;
       translateDOM(mount);
       return;
     }
-    mount.innerHTML = rows.map((r, i) => `<a class="recent-row" href="${esc(r.site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-url="${esc(r.site.url)}">
-      <span class="rank">${i + 1}</span>${faviconHTML(r.site.url, r.site.title)}<span class="name" data-no-i18n>${esc(r.site.title)}</span><time class="count">${new Date(r.hit.last).toLocaleString(lang === "en" ? "en-GB" : "zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</time></a>`).join("");
+    const today = new Date().toDateString();
+    const time = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+    const day = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "zh-CN", { month: "numeric", day: "numeric" });
+    mount.innerHTML = rows.map((r, i) => {
+      const date = new Date(r.hit.last);
+      const stamp = !Number.isFinite(date.getTime()) ? "" : date.toDateString() === today ? time.format(date) : day.format(date);
+      return `<a class="recent-row" href="${esc(r.site.url)}" target="_blank" rel="noopener noreferrer" data-open-site data-url="${esc(r.site.url)}" title="${esc(r.site.title)} · ${esc(r.site.url)}">
+        <span class="rank">${i + 1}</span>${faviconHTML(r.site.url, r.site.title)}<span class="name" data-no-i18n>${esc(r.site.title)}</span>
+        <time class="count" title="${date.toLocaleString()}">${stamp}</time></a>`;
+    }).join("");
     translateDOM(mount);
   }
 
@@ -1992,15 +2675,28 @@
     const hit = WCODE.find(([c]) => c === code);
     return hit ? { label: hit[1], icon: hit[2] } : { label: "未知", icon: "cloud" };
   }
-  let weatherLoading = false;
+  let weatherLoading = false, weatherCity = "", weatherRequest = 0, weatherAt = 0;
+  const weatherFresh = 30 * 60 * 1000;
+  const weatherMaxAge = 6 * 60 * 60 * 1000;
   function paintWeatherState() {
     const body = $("weatherBody");
     if (!body) return;
+    const city = state.city || "北京";
+    if (weatherCity !== city || (weatherData && !weatherLoading && !weatherError && Date.now() - weatherAt >= weatherFresh)) {
+      loadWeather(false);
+      return;
+    }
+    body.setAttribute("aria-busy", String(weatherLoading));
+    const refresh = body.closest(".weather")?.querySelector('button[data-act="weather-refresh"]');
+    if (refresh) refresh.disabled = weatherLoading;
     const cityEl = $("weatherCity");
-    if (cityEl) cityEl.textContent = state.city || "北京";
-    if (weatherData) { paintWeather(weatherData, weatherData.name || state.city); return; }
+    if (cityEl) cityEl.textContent = city;
+    if (weatherData && Date.now() - weatherAt < weatherMaxAge) {
+      paintWeather(weatherData, weatherData.name || city);
+      return;
+    }
     if (weatherError) {
-      body.innerHTML = '<div class="empty-note">天气加载失败，<button class="mini-link" data-act="weather-refresh">重试</button></div>';
+      body.innerHTML = `<div class="empty-note weather-error">${icon("cloudOff", "desktop-ui")}<span>天气暂不可用</span><button class="mini-link" data-act="weather-refresh">重试</button></div>`;
       translateDOM(body);
       return;
     }
@@ -2008,25 +2704,34 @@
     if (!weatherLoading) loadWeather(false);
   }
   async function loadWeather(force) {
-    if (weatherLoading || (!force && !state.homeWidgets.some((w) => w.id === "weather" && w.visible))) return;
-    weatherLoading = true;
     const city = state.city || "北京";
+    if (weatherLoading && weatherCity === city) return;
+    if (!force && !state.homeWidgets.some(w => w.id === "weather" && w.visible)) return;
+    const request = ++weatherRequest;
+    const current = () => request === weatherRequest && (state.city || "北京") === city;
     const cacheKey = "bento-weather-v3:" + city;
-    if (!force) {
-      try {
-        const cached = JSON.parse(store.getItem(cacheKey) || "null");
-        if (cached && Date.now() - cached.at < 30 * 60 * 1000) {
-          weatherData = cached.data;
-          weatherError = false;
-          paintWeatherState();
+    weatherLoading = true;
+    weatherError = false;
+    if (weatherCity !== city) { weatherData = null; weatherAt = 0; }
+    weatherCity = city;
+    try {
+      const cached = JSON.parse(store.getItem(cacheKey) || "null");
+      const age = Date.now() - cached?.at;
+      if (age >= 0 && age < weatherMaxAge && Number.isFinite(cached?.data?.temp)) {
+        weatherData = cached.data;
+        weatherAt = cached.at;
+        if (!force && age < weatherFresh) {
           weatherLoading = false;
+          paintWeatherState();
           return;
         }
-      } catch { /* ignore */ }
-    }
+      }
+    } catch { /* incomplete cache */ }
+    paintWeatherState();
     try {
       const geoRes = await fetchTimeout(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=zh&format=json`);
       const geo = await geoRes.json();
+      if (!current()) return;
       const place = geo && geo.results && geo.results[0];
       if (!place) throw new Error("city");
       const wRes = await fetchTimeout(
@@ -2035,7 +2740,8 @@
           `&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`
       );
       const w = await wRes.json();
-      if ((state.city || "北京") !== city) return;
+      if (!current()) return;
+      if (!Number.isFinite(w.current?.temperature_2m) || !w.daily) throw new Error("forecast");
       const hourly = [];
       const times = (w.hourly && w.hourly.time) || [];
       const nowMs = Date.now();
@@ -2054,37 +2760,45 @@
         min: Math.round(w.daily.temperature_2m_min[0]),
         hourly,
       };
-      weatherError = false;
-      try { store.setItem(cacheKey, JSON.stringify({ at: Date.now(), data: weatherData })); } catch { /* ignore */ }
-      paintWeatherState();
+      weatherAt = Date.now();
+      try { store.setItem(cacheKey, JSON.stringify({ at: weatherAt, data: weatherData })); } catch { /* ignore */ }
     } catch {
-      weatherError = true;
-      weatherData = null;
-      paintWeatherState();
+      if (current()) weatherError = true;
     } finally {
-      weatherLoading = false;
+      if (request === weatherRequest) {
+        weatherLoading = false;
+        paintWeatherState();
+      }
     }
   }
+  window.addEventListener("online", () => { if (weatherError && $("weatherBody")) loadWeather(true); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && $("weatherBody") && !weatherLoading && Date.now() - weatherAt >= weatherFresh) loadWeather(false);
+  });
   function paintWeather(d, name) {
     const body = $("weatherBody");
     if (!body) return;
     const cityEl = $("weatherCity");
     if (cityEl) cityEl.textContent = name;
     const info = weatherInfo(d.code);
-    const hours = Array.isArray(d.hourly) ? d.hourly : [];
+    const stale = weatherError || Date.now() - weatherAt >= weatherFresh;
+    const stamp = new Date(weatherAt).toLocaleTimeString(lang === "en" ? "en-GB" : "zh-CN", {hour:"2-digit",minute:"2-digit",hour12:false});
+    const cacheHint = stale ? `<div class="weather-cache" data-no-i18n><span>${lang === "en" ? "Cached at" : "上次更新"} ${esc(stamp)}</span>
+      ${weatherLoading ? (lang === "en" ? "Refreshing…" : "正在刷新…") : `<button class="mini-link" data-act="weather-refresh">${TL("重试")}</button>`}</div>` : "";
+    const hours = !stale && Array.isArray(d.hourly) ? d.hourly : [];
     const hoursHtml = hours.length
-      ? `<div class="weather-hours">${hours.map((h) => `<div class="weather-hour"><span>${esc(h.label)}</span><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">${WICONS[weatherInfo(h.code).icon] || WICONS.cloud}</svg><b>${h.temp}°</b></div>`).join("")}</div>`
+      ? `<div class="weather-hours">${hours.map((h) => `<div class="weather-hour"><span>${esc(h.label)}</span><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">${WICONS[weatherInfo(h.code).icon] || WICONS.cloud}</svg><b>${esc(h.temp)}°</b></div>`).join("")}</div>`
       : "";
     body.innerHTML = `
       <div class="weather-main">
         <svg class="weather-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">${WICONS[info.icon] || WICONS.cloud}</svg>
         <div>
           <div class="weather-temp">${d.temp}<sup>°C</sup></div>
-          <div class="weather-desc">${esc(info.label)} · 湿度 ${d.humidity}%</div>
+          <div class="weather-desc">${esc(info.label)} · 湿度 ${esc(d.humidity)}%</div>
         </div>
       </div>
-      ${hoursHtml}
-      <div class="weather-foot"><span>最高 ${d.max}° · 最低 ${d.min}°</span><span>${esc(name)}</span></div>`;
+      ${cacheHint || hoursHtml}
+      <div class="weather-foot"><span>最高 ${esc(d.max)}° · 最低 ${esc(d.min)}°</span><span>${esc(name)}</span></div>`;
     translateDOM(body);
   }
 
@@ -2148,24 +2862,52 @@
   }
 
   /* ══════════ pomodoro ══════════ */
-  const pomo = { mode: "focus", total: 25 * 60, left: 25 * 60, running: false, timer: null };
+  const pomo = { mode: "focus", total: 1500, left: 1500, running: false, timer: null, end: 0 };
+  function pomoLabel() {
+    return `${String(Math.floor(pomo.left / 60)).padStart(2, "0")}:${String(pomo.left % 60).padStart(2, "0")}`;
+  }
+  function storePomo() {
+    const {mode,left,end} = pomo;
+    try {
+      sessionStorage.setItem(scope + storageKey() + "-focus", JSON.stringify({mode, left, end}));
+    } catch { /* timing still works in the current document */ }
+  }
+  function restorePomo() {
+    pomoStop();
+    let saved;
+    try { saved = JSON.parse(sessionStorage.getItem(scope + storageKey() + "-focus")); } catch { /* optional */ }
+    pomo.mode = saved?.mode === "break" ? "break" : "focus";
+    pomo.total = pomo.mode === "focus" ? 1500 : 300;
+    pomo.left = Number.isInteger(saved?.left) && saved.left >= 0 && saved.left <= pomo.total ? saved.left : pomo.total;
+    if (Number.isFinite(saved?.end) && saved.end > 0) {
+      pomo.end = saved.end;
+      pomo.running = true;
+      syncPomo(false);
+    }
+    renderPomo();
+  }
   function renderPomo() {
+    const label = pomoLabel();
+    const badge = sideNav.querySelector('[data-view="pomodoro"] .nav-count');
+    if (badge) badge.textContent = pomo.running ? label : "";
+    document.title = (pomo.running ? label + " · " : "") + (lang === "en" ? "Bento · Tool directory and personal workspace" : "Bento 工具导航与个人工作台 · 书签管理、AI 与效率工具");
     const time = $("pomoTime");
     if (!time) return;
-    time.textContent = `${String(Math.floor(pomo.left / 60)).padStart(2, "0")}:${String(pomo.left % 60).padStart(2, "0")}`;
+    time.textContent = label;
     const mode = $("pomoMode");
     if (mode) setText(mode, pomo.mode === "focus" ? "专注 25 分钟" : "休息 5 分钟");
     const bar = $("pomoBar");
     if (bar) bar.style.width = `${Math.round(((pomo.total - pomo.left) / pomo.total) * 100)}%`;
     const toggle = $("pomoToggle");
-    if (toggle) setText(toggle, pomo.running ? "暂停" : pomo.left < pomo.total ? "继续" : "开始");
+    if (toggle) setText(toggle, pomo.running ? "暂停" : pomo.left > 0 && pomo.left < pomo.total ? "继续" : "开始");
     const sw = $("pomoSwitch");
     if (sw) setText(sw, pomo.mode === "focus" ? "休息 5 分钟" : "开始专注");
     const card = $("pomoCard");
     if (card) card.classList.toggle("running", pomo.running);
   }
   function pomoStop() {
-    clearInterval(pomo.timer);
+    clearTimeout(pomo.timer);
+    pomo.end = 0;
     pomo.timer = null;
     pomo.running = false;
   }
@@ -2185,32 +2927,45 @@
       setTimeout(() => ctx.close(), 800);
     } catch { /* ignore */ }
   }
-  function togglePomodoro() {
-    if (pomo.running) { pomoStop(); renderPomo(); return; }
-    if (pomo.left <= 0) pomo.left = pomo.total;
-    pomo.running = true;
-    pomo.timer = setInterval(() => {
-      pomo.left -= 1;
-      if (pomo.left <= 0) {
-        pomo.left = 0;
-        pomoStop();
+  // Tabs can miss timer callbacks while the user is working elsewhere.
+  // Always recalculate from the deadline instead of counting callbacks.
+  function syncPomo(notify = true) {
+    if (!pomo.running) return;
+    clearTimeout(pomo.timer);
+    const remaining = Math.max(0, pomo.end - Date.now());
+    pomo.left = Math.min(pomo.total, Math.ceil(remaining / 1000));
+    if (!pomo.left) {
+      pomoStop();
+      storePomo();
+      if (notify) {
         pomoBeep();
         toast(pomo.mode === "focus" ? "专注结束，休息一下" : "休息结束");
       }
-      renderPomo();
-    }, 1000);
+    } else pomo.timer = setTimeout(syncPomo, remaining % 1000 || 1000);
     renderPomo();
   }
-  function resetPomodoro() { pomoStop(); pomo.left = pomo.total; renderPomo(); }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncPomo(); });
+  window.addEventListener("pageshow", () => syncPomo());
+  function togglePomodoro() {
+    if (pomo.running) {
+      syncPomo();
+      pomoStop();
+      renderPomo();
+    } else {
+      if (pomo.left <= 0) pomo.left = pomo.total;
+      pomo.end = Date.now() + pomo.left * 1000;
+      pomo.running = true;
+      syncPomo();
+    }
+    storePomo();
+  }
+  function resetPomodoro() { pomoStop(); pomo.left = pomo.total; storePomo(); renderPomo(); }
   function switchPomodoro() {
-    pomoStop();
     pomo.mode = pomo.mode === "focus" ? "break" : "focus";
     pomo.total = pomo.mode === "focus" ? 25 * 60 : 5 * 60;
-    pomo.left = pomo.total;
-    renderPomo();
+    resetPomodoro();
   }
 
-  /* ══════════ toolbox ══════════ */
   function toolTab(tool) {
     const tabs = $("toolTabs");
     if (!tabs) return;
@@ -2249,6 +3004,10 @@
 
   /* ══════════ dialogs / CRUD ══════════ */
   const siteDlg = $("siteDlg");
+  // Keep Cancel out of the form's implicit Enter submission path.
+  for (const form of document.querySelectorAll('form[method=dialog]')) {
+    form.querySelector('[value="cancel"]')?.addEventListener("click", () => form.closest("dialog").close("cancel"));
+  }
   const catDlg = $("catDlg");
   const menuDlg = $("menuDlg");
   let editingSite = null;
@@ -2264,14 +3023,25 @@
     $("fTitle").value = site ? site.title : "";
     $("fUrl").value = site ? site.url : "";
     $("fPinRow").classList.toggle("hidden", !!site);
-    $("fPin").checked = !site && (pin || !state.categories.some(c => c.items.length));
+    const space = !site && view.type === "home" ? desk.activeSpace() : null;
+    $("fSpaceRow").classList.toggle("hidden", !space);
+    $("fSpace").checked = !!space;
+    $("fSpace").value = space?.id || "";
+    $("fSpaceRow").querySelector("span").textContent = space ? (lang === "en" ? `Add to “${space.name}”` : `加入「${space.name}」`) : "";
+    $("fPin").checked = !site && !space && (pin || !state.categories.some(c => c.items.length));
     fillCategorySelect(catId || view.catId || state.categories[0]?.id);
     if (!state.categories.length) $("fCat").add(new Option(lang === "en" ? "My bookmarks" : "我的收藏", ""));
     siteDlg.showModal();
-    setTimeout(() => $("fTitle").focus(), 30);
+    $("fTitle").focus();
   }
+  // A pasted address is enough to create a bookmark. A typed title always wins.
+  $("fUrl").addEventListener("paste", e => {
+    const field = $("fTitle");
+    if (editingSite || field.value.trim() || !e.clipboardData) return;
+    const url = typedUrl(e.clipboardData.getData("text/plain").trim());
+    if (url && safeUrl(url)) field.value = hostOf(url).slice(0,60);
+  });
   $("siteForm").addEventListener("submit", (e) => {
-    if (e.submitter && e.submitter.value === "cancel") return;
     e.preventDefault();
     const title = $("fTitle").value.trim();
     const url = safeUrl($("fUrl").value);
@@ -2283,9 +3053,10 @@
       field.setCustomValidity("");
       return;
     }
+    const ticket = desk.begin();
     let cat = state.categories.find((c) => c.id === catId);
     if (!cat && !state.categories.length && !editingSite) {
-      cat = { id: uid(), name: $("fCat").selectedOptions[0].text, items: [] };
+      cat = { id: uid(), name: $("fCat").selectedOptions[0].text, group: "", items: [] };
       state.categories.push(cat);
     }
     if (!cat) return;
@@ -2296,8 +3067,10 @@
       const from = state.categories.find((c) => c.id === editingSite.catId);
       const site = from && from.items.find((i) => i.id === editingSite.siteId);
       if (site) {
+        const previous = site.url;
         site.title = title;
         site.url = url;
+        desk.replaceLink(previous, url);
         if (from.id !== catId) {
           from.items = from.items.filter((i) => i.id !== site.id);
           cat.items.push(site);
@@ -2307,11 +3080,13 @@
       const site = { id: uid(), title, url, pinned: false };
       cat.items.push(site);
       if ($("fPin").checked) setFrequent(site, true);
+      const space = state.workspaces.find(w => w.id === $("fSpace").value);
+      if ($("fSpace").checked && space) space.links = BentoDesk.uniqueLinks([...space.links, url]);
     }
     siteDlg.close();
     rerender();
     save();
-    toast(editingSite ? "已保存" : "已添加");
+    desk.remember(ticket, TL(editingSite ? "已保存" : "已添加"));
   });
   $("fetchTitleBtn").addEventListener("click", async () => {
     const url = safeUrl($("fUrl").value);
@@ -2357,17 +3132,16 @@
     fillCatGroupSelect(cat ? cat.group : (presetGroup || ""));
     $("catDeleteBtn").style.display = cat ? "" : "none";
     catDlg.showModal();
-    setTimeout(() => $("fCatName").focus(), 30);
+    $("fCatName").focus();
   }
   const groupDlg = $("groupDlg");
   function openGroupDialog() {
     $("fGroupName").value = "";
     translateDOM(groupDlg);
     groupDlg.showModal();
-    setTimeout(() => $("fGroupName").focus(), 30);
+    $("fGroupName").focus();
   }
   $("groupForm").addEventListener("submit", (e) => {
-    if (e.submitter && e.submitter.value === "cancel") return;
     e.preventDefault();
     const label = $("fGroupName").value.trim();
     if (!label) { toast("请填写大分类名称"); return; }
@@ -2390,7 +3164,6 @@
     }
   }
   $("catForm").addEventListener("submit", (e) => {
-    if (e.submitter && e.submitter.value === "cancel") return;
     e.preventDefault();
     const name = $("fCatName").value.trim();
     if (!name) { toast("请填写分类名称"); return; }
@@ -2403,7 +3176,7 @@
         cat.group = groupVal;
       }
     } else {
-      created = { id: uid(), name, items: [], group: groupVal };
+      created = { id: uid(), name, group: groupVal, items: [] };
       state.categories.push(created);
     }
     catDlg.close();
@@ -2423,12 +3196,14 @@
     const cat = state.categories.find((c) => c.id === editingCat);
     if (!cat) return;
     if (!confirm(TL(`删除分类「${cat.name}」及其中的 ${cat.items.length} 个网站？`))) return;
+    const ticket = desk.begin();
     state.categories = state.categories.filter((c) => c.id !== cat.id);
+    desk.prune();
     if (view.type === "category" && view.catId === cat.id) view = { type: "home" };
     catDlg.close();
     rerender();
     save();
-    toast("分类已删除");
+    desk.remember(ticket, TL("分类已删除"));
   });
 
   /* ══════════ edit mode ══════════ */
@@ -2445,33 +3220,64 @@
   /* ══════════ context menu + long press ══════════ */
   const ctxMenu = $("ctxMenu");
   let ctxTarget = null;
-  function hideCtx() {
+  function hideCtx(restore = false) {
+    const trigger = ctxTarget?.trigger;
     ctxMenu.classList.add("hidden");
     ctxTarget = null;
+    if (restore && trigger?.isConnected) trigger.focus({preventScroll: true});
   }
-  function showCtx(x, y, catId, siteId) {
+  function showCtx(x, y, tile) {
+    const {cat: catId, id: siteId} = tile.dataset;
     const cat = state.categories.find((c) => c.id === catId);
     const site = cat && cat.items.find((i) => i.id === siteId);
     if (!site) return;
-    ctxTarget = { catId, siteId };
+    ctxTarget = { catId, siteId, trigger: tile.querySelector("a") };
     ctxMenu.innerHTML = `
       <button data-ctx="open">打开链接</button>
       <button data-ctx="edit">编辑</button>
       <button data-ctx="pin">${site.pinned ? "取消置顶" : "置顶"}</button>
+      <button data-ctx="workspace">加入工作区</button>
+      ${view.type === "home" && desk.activeSpace() ? '<button data-ctx="remove-shortcut">从工作区移除</button>' : ""}
       <button data-ctx="copy">复制链接</button>
       <div class="sep"></div>
-      <button data-ctx="del" class="danger">删除</button>`;
+      <button data-ctx="del" class="danger">${view.type === "home" && desk.activeSpace() ? "删除原书签" : "删除"}</button>`;
+    ctxMenu.querySelectorAll("button").forEach(b => b.setAttribute("role","menuitem"));
+    ctxMenu.setAttribute("aria-label", site.title);
     translateDOM(ctxMenu);
     ctxMenu.classList.remove("hidden");
     const rect = ctxMenu.getBoundingClientRect();
     ctxMenu.style.left = Math.max(8, Math.min(x, innerWidth - rect.width - 8)) + "px";
     ctxMenu.style.top = Math.max(8, Math.min(y, innerHeight - rect.height - 8)) + "px";
+    ctxMenu.querySelector("button").focus({preventScroll:true});
   }
+  document.addEventListener("keydown", e => {
+    if (e.defaultPrevented || e.isComposing || desk.selecting || document.querySelector("dialog[open]")) return;
+    const tile = e.target.closest(".tile, .freq-tile[data-id]");
+    if (tile && (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))) {
+      e.preventDefault();
+      const box = tile.getBoundingClientRect();
+      showCtx(box.left + 16, box.top + 24, tile);
+      return;
+    }
+    if (!ctxTarget) return;
+    if (e.key === "Escape" || e.key === "Tab") {
+      if (e.key === "Escape") e.preventDefault();
+      hideCtx(true);
+      return;
+    }
+    if (!["ArrowDown","ArrowUp","Home","End"].includes(e.key)) return;
+    e.preventDefault();
+    const buttons = [...ctxMenu.querySelectorAll("button")];
+    const current = buttons.indexOf(document.activeElement);
+    const next = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1
+      : (current + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next].focus();
+  });
   document.addEventListener("contextmenu", (e) => {
     const el = e.target.closest(".tile, .freq-tile");
     if (!el) return;
     e.preventDefault();
-    showCtx(e.clientX, e.clientY, el.dataset.cat, el.dataset.id);
+    showCtx(e.clientX, e.clientY, el);
   });
   ctxMenu.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-ctx]");
@@ -2480,39 +3286,40 @@
     const cat = state.categories.find((c) => c.id === catId);
     const site = cat && cat.items.find((i) => i.id === siteId);
     const act = btn.dataset.ctx;
-    hideCtx();
+    hideCtx(true);
     if (!cat || !site) return;
-    if (act === "open") { recordHit(site.url); window.open(site.url, "_blank", "noopener"); }
+    if (act === "workspace") desk.chooseWorkspace([{cat,site}]);
+    else if (act === "remove-shortcut") desk.removeFromActive(site.url);
+    else if (act === "open") { recordHit(site.url); window.open(site.url, "_blank", "noopener"); }
     else if (act === "edit") openSiteDialog(catId, site);
     else if (act === "pin") {
-      site.pinned = !site.pinned;
+      const ticket = desk.begin();
+      setFrequent(site, !site.pinned, false);
       cat.items = [...cat.items.filter((i) => i.pinned), ...cat.items.filter((i) => !i.pinned)];
       renderView();
       save();
-      toast(site.pinned ? "已置顶" : "已取消置顶");
+      desk.remember(ticket, TL(site.pinned ? "已置顶" : "已取消置顶"));
     } else if (act === "copy") {
       const ok = await copyText(site.url);
       toast(ok ? "已复制链接" : "复制失败");
     } else if (act === "del") {
-      cat.items = cat.items.filter((i) => i.id !== siteId);
-      rerender();
-      save();
-      toast("已删除");
+      desk.deleteSites([{ cat, site }]);
     }
   });
   document.addEventListener("click", (e) => { if (!e.target.closest("#ctxMenu")) hideCtx(); });
-  document.addEventListener("scroll", hideCtx, true);
+  document.addEventListener("scroll", e => { if (ctxTarget && e.target !== ctxMenu) hideCtx(); }, true);
+  window.addEventListener("resize", () => hideCtx());
 
   let lpTimer = null;
   let lpStart = null;
   document.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch") return;
+    if (e.pointerType !== "touch" || desk.selecting) return;
     const el = e.target.closest(".tile, .freq-tile");
     if (!el) return;
     lpStart = { x: e.clientX, y: e.clientY, el };
     lpTimer = setTimeout(() => {
       el.dataset.lp = "1";
-      showCtx(lpStart.x, lpStart.y, el.dataset.cat, el.dataset.id);
+      showCtx(lpStart.x, lpStart.y, el);
       if (navigator.vibrate) navigator.vibrate(10);
     }, 520);
   });
@@ -2523,7 +3330,13 @@
       lpTimer = null;
     }
   });
-  document.addEventListener("pointerup", () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } });
+  function cancelLongPress() {
+    clearTimeout(lpTimer);
+    lpTimer = null;
+    lpStart = null;
+  }
+  document.addEventListener("pointerup", cancelLongPress);
+  document.addEventListener("pointercancel", cancelLongPress);
   document.addEventListener("click", (e) => {
     const el = e.target.closest(".tile, .freq-tile");
     if (el && el.dataset.lp === "1") {
@@ -2603,7 +3416,7 @@
       let best = Infinity;
       for (const t of tiles) {
         const b = t.getBoundingClientRect();
-        const d = Math.abs(e.clientX - (b.left + b.width / 2));
+        const d = Math.hypot(e.clientX - (b.left + b.width / 2), e.clientY - (b.top + b.height / 2));
         if (d < best) { best = d; nearest = t; }
       }
       if (!nearest) return;
@@ -2637,7 +3450,9 @@
     }
     if (!nearest) return;
     const b = nearest.getBoundingClientRect();
-    const before = e.clientX < b.left + b.width / 2;
+    const before = !smallScreen.matches && viewEl.dataset.layout === "list"
+      ? e.clientY < b.top + b.height / 2
+      : e.clientX < b.left + b.width / 2;
     nearest.classList.add(before ? "drop-before" : "drop-after");
     tileDrop = { catId: grid.dataset.cat, beforeId: before ? nearest.dataset.id : null, afterId: before ? null : nearest.dataset.id };
   });
@@ -2656,11 +3471,12 @@
     if (dragFreq) {
       if (!e.target.closest(".freq-row")) return;
       e.preventDefault();
-      const tiles = [...document.querySelectorAll(".freq-row .freq-tile:not(.freq-add)")];
-      const seq = tiles.map((t) => ({ id: t.dataset.id, cat: t.dataset.cat, key: normKey(t.dataset.url) }));
+      const space = desk.activeSpace();
+      const entries = space ? desk.entriesFor(space) : frequentSites();
+      const seq = entries.map(({site,cat}) => ({id: site.id, cat: cat.id, key: normKey(site.url)}));
       const dragKey = normKey(dragFreq.url);
-      const rest = seq.filter((x) => x.key !== dragKey);
-      let at = rest.length;
+      const rest = seq.filter(x => x.key !== dragKey);
+      let at = Math.min(dock.limit - 1, rest.length);
       if (freqDrop && freqDrop.beforeId) {
         const i = rest.findIndex((x) => x.id === freqDrop.beforeId);
         if (i >= 0) at = i;
@@ -2669,14 +3485,16 @@
         if (i >= 0) at = i + 1;
       }
       rest.splice(at, 0, { id: dragFreq.siteId, cat: dragFreq.catId, key: dragKey });
+      if (desk.orderActive(rest.map(row => row.key))) {
+        dragFreq = freqDrop = null;
+        clearDragClasses();
+        return;
+      }
+      const ticket = desk.begin(["categories", "freqOrder", "freqHidden"]);
       const hidden = new Set(state.freqHidden || []);
-      for (const x of rest) {
-        const c = state.categories.find((cat) => cat.id === x.cat);
-        const site = c && c.items.find((i) => i.id === x.id);
-        if (site) {
-          site.pinned = true;
-          hidden.delete(x.key);
-        }
+      for (const {site} of entries) {
+        site.pinned = true;
+        hidden.delete(normKey(site.url));
       }
       state.freqOrder = rest.map((x) => x.key);
       state.freqHidden = [...hidden];
@@ -2684,25 +3502,30 @@
       freqDrop = null;
       clearDragClasses();
       save();
-      renderView();
-      toast("已调整常用顺序");
+      refreshDock();
+      desk.remember(ticket, TL("已调整常用顺序"));
       return;
     }
     if (dragTodoId) {
       if (!e.target.closest("#todoList")) return;
       e.preventDefault();
-      const from = state.todos.findIndex((x) => x.id === dragTodoId);
+      const ticket = desk.begin(["todos"]);
+      const visible = new Set([...$("todoList").querySelectorAll(".todo-item")].map(el => el.dataset.id));
+      const rows = state.todos.filter(t => visible.has(t.id));
+      const from = rows.findIndex(t => t.id === dragTodoId);
       if (from >= 0) {
-        const [item] = state.todos.splice(from, 1);
-        const at = todoDropBefore ? state.todos.findIndex((x) => x.id === todoDropBefore) : -1;
-        if (at < 0) state.todos.push(item);
-        else state.todos.splice(at, 0, item);
+        const [item] = rows.splice(from, 1);
+        const at = rows.findIndex(t => t.id === todoDropBefore);
+        rows.splice(at < 0 ? rows.length : at, 0, item);
+        let i = 0;
+        state.todos = state.todos.map(t => visible.has(t.id) ? rows[i++] : t);
       }
       dragTodoId = null;
       todoDropBefore = null;
       clearDragClasses();
       renderTodos();
       save();
+      desk.remember(ticket, TL("已调整待办顺序"));
       return;
     }
     if (!dragSite) return;
@@ -2711,6 +3534,7 @@
     if (!from) return;
     const idx = from.items.findIndex((i) => i.id === dragSite.siteId);
     if (idx < 0) return;
+    const ticket = desk.begin(["categories"]);
     const [item] = from.items.splice(idx, 1);
     let toCat = null;
     let beforeId = null;
@@ -2731,7 +3555,6 @@
       else toCat.items.splice(at, 0, item);
     } else {
       toCat.items.push(item);
-      toast(`已移动到「${toCat.name}」`);
     }
     dragSite = null;
     tileDrop = null;
@@ -2739,6 +3562,7 @@
     clearDragClasses();
     rerender();
     save();
+    desk.remember(ticket, TL(toCat.id === from.id ? "已调整网站顺序" : `已移动到「${toCat.name}」`));
   });
 
   /* ══════════ import / export ══════════ */
@@ -2822,7 +3646,7 @@
       if (!cat) {
         cat = created.get(catName);
         if (!cat) {
-          cat = { id: uid(), name: catName, items: [] };
+          cat = { id: uid(), name: catName, group: "", items: [] };
           state.categories.push(cat);
           created.set(catName, cat);
         }
@@ -2839,7 +3663,10 @@
     if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
       try {
         const data = JSON.parse(trimmed);
-        const items = parseChromeJSON(data);
+        const items = Array.isArray(data?.categories)
+          ? data.categories.flatMap(c => Array.isArray(c?.items) ? c.items.filter(item => typeof item?.url === "string")
+            .map(item => ({url:item.url,title:item.title,folder:String(c.name || "")})) : [])
+          : parseChromeJSON(data);
         if (!items.length) { toast("没有找到书签"); return; }
         mergeBookmarks(items);
         return;
@@ -2874,7 +3701,7 @@
         const catName = rule.category.slice(0, 20);
         let target = state.categories.find((c) => c.name.toLowerCase() === catName.toLowerCase());
         if (!target) {
-          target = { id: uid(), name: catName, items: [] };
+          target = { id: uid(), name: catName, group: "", items: [] };
           state.categories.push(target);
         }
         if (rule.title) site.title = rule.title;
@@ -3102,6 +3929,8 @@
     if (!data || ![1, 2].includes(data.version) ||
         !validRows(data.categories, (c) => named(c.name) && validRows(c.items, siteOK))) invalid();
     if (data.bookmarksOnly === true) return data;
+    if (data.workspaces !== undefined && !validRows(data.workspaces, space =>
+      space.id && named(space.name) && Array.isArray(space.links) && space.links.every(link => named(link) && BentoDesk.urlKey(link)))) invalid();
     if (typeof data.note !== "string" || !validRows(data.todos, (t) => typeof t.text === "string") ||
         (data.groups !== undefined && !validRows(data.groups, (g) => g.id && named(g.label))) ||
         (data.hits !== undefined && (!data.hits || typeof data.hits !== "object" || Array.isArray(data.hits) ||
@@ -3130,6 +3959,10 @@
     readSharedState();
     const only = data.bookmarksOnly === true;
     const next = normalizeState(only ? { ...state, categories: data.categories } : data);
+    if (only) {
+      const links = new Set(next.categories.flatMap(c => c.items.map(item => BentoDesk.urlKey(item.url))));
+      for (const space of next.workspaces) space.links = space.links.filter(url => links.has(url));
+    }
     if (sync) next.sync = { repo: sync.repo, branch: sync.branch, path: sync.path };
     const siteCount = (s) => s.categories.reduce((n, c) => n + c.items.length, 0);
     const en = lang === "en";
@@ -3163,6 +3996,8 @@
     }
     savedRaw = baseline = serialized;
     state = next;
+    desk.reset();
+    discardDrafts();
     if (sync) setSyncToken(sync.token);
     menuDlg.close();
     refreshPending = false;
@@ -3208,13 +4043,13 @@
   const SYNC_TOKEN_KEY = "bento-sync-token";
   let syncTokenMem = "";
   function getSyncToken() {
-    try { return sessionStorage.getItem(SYNC_TOKEN_KEY) || ""; } catch { return syncTokenMem; }
+    try { return sessionStorage.getItem(scope + SYNC_TOKEN_KEY) || ""; } catch { return syncTokenMem; }
   }
   function setSyncToken(v) {
     syncTokenMem = v || "";
     try {
-      if (v) sessionStorage.setItem(SYNC_TOKEN_KEY, v);
-      else sessionStorage.removeItem(SYNC_TOKEN_KEY);
+      if (v) sessionStorage.setItem(scope + SYNC_TOKEN_KEY, v);
+      else sessionStorage.removeItem(scope + SYNC_TOKEN_KEY);
     } catch { /* ignore */ }
   }
   try {
@@ -3455,27 +4290,13 @@
   $("syncPush").addEventListener("click", syncPush);
   $("syncPull").addEventListener("click", syncPull);
 
-  function reloadPreset() {
-    const preset = window.BENTO_PRESET;
-    if (!preset || !Array.isArray(preset.categories)) { toast("没有找到预置书签"); return; }
-    const existingKeys = new Set();
-    for (const c of state.categories) for (const i of c.items) existingKeys.add(normKey(i.url));
-    let added = 0;
-    for (const pc of preset.categories) {
-      if (!pc || !Array.isArray(pc.items)) continue;
-      let cat = state.categories.find((c) => c.id === pc.id || c.name === pc.name);
-      if (!cat) { cat = { id: pc.id || uid(), name: String(pc.name || "未分类").slice(0, 20), items: [] }; state.categories.push(cat); }
-      for (const raw of pc.items) {
-        const url = safeUrl(raw && raw.url);
-        if (!url || existingKeys.has(normKey(url))) continue;
-        existingKeys.add(normKey(url));
-        cat.items.push({ id: raw.id || uid(), title: String(raw.title || hostOf(url)).slice(0, 80), url, pinned: false });
-        added++;
-      }
+  async function reloadPreset() {
+    const owner = storageKey();
+    const file = await pickFile(".json");
+    if (file && owner === storageKey()) {
+      const text = await file.text();
+      if (owner === storageKey()) importBookmarkText(text);
     }
-    rerender();
-    save();
-    toast(added ? `已新增 ${added} 个书签` : "没有新的书签需要导入");
   }
   $("reloadPresetBtn").addEventListener("click", () => { menuDlg.close(); reloadPreset(); });
 
@@ -3595,11 +4416,14 @@
     localWallpaper = null;
     setEditing(false, false);
     setSidebar(false);
+    searchOrigin = null;
     searchInput.value = sideFilter.value = sideQuery = "";
     view = { type: "home" };
     viewScroll.scrollTop = 0;
     weatherData = null;
     weatherError = weatherLoading = false;
+    weatherRequest++;
+    weatherCity = "";
     for (const dlg of [accountDlg, menuDlg, passDlg]) {
       if (dlg.open) dlg.close();
     }
@@ -3611,6 +4435,7 @@
     try { store.setItem(SESSION_KEY, user.id); } catch { /* ignore */ }
     hideAuth();
     switchWorkspace(user, nextState);
+    directory.route();
     toast(msg || "已登录");
   }
   function logout() {
@@ -3673,11 +4498,10 @@
     if (!currentUser) {
       if (!flushSave()) return;
       changeOwner();
-      const n = applyPresetBookmarks();
       refreshAll();
       tick();
       updateAllSegs();
-      if (n) toast(`已把 ${n} 个书签整理进来`);
+      directory.route();
     }
   });
   $("userBtn").addEventListener("click", () => {
@@ -3705,7 +4529,7 @@
     passErr("");
     translateDOM(passDlg);
     passDlg.showModal();
-    setTimeout(() => $("passCur").focus(), 40);
+    $("passCur").focus();
   });
   $("passCancel").addEventListener("click", () => passDlg.close());
   $("passForm").addEventListener("submit", async (e) => {
@@ -3742,6 +4566,7 @@
     setSyncToken("");
     try {
       store.removeItem(userStateKey(id));
+      store.removeItem(userStateKey(id) + "-active-space");
       store.removeItem(backupKey());
       store.removeItem(SESSION_KEY);
     } catch { /* ignore */ }
@@ -3773,11 +4598,13 @@
       { kind: "action", title: "切换界面透明度", meta: "外观", run: cycleGlass },
       { kind: "action", title: "切换背景", meta: "外观", run: cycleWallpaper },
       { kind: "action", title: "切换编辑模式", meta: "操作", run: () => setEditing(!editing) },
+      ...desk.actions(),
       { kind: "action", title: "添加网站", meta: "操作", run: () => openSiteDialog(null, null) },
       { kind: "action", title: "新建分类", meta: "操作", run: () => openCatDialog(null) },
       { kind: "action", title: "导入浏览器书签", meta: "数据", run: importFromBrowser },
       { kind: "action", title: "导出 JSON 备份", meta: "数据", run: exportData },
-      { kind: "action", title: "重新导入书签预设", meta: "数据", run: reloadPreset },
+      ...directory.actions(),
+      { kind: "action", title: "合并旧版预设", meta: "数据", run: reloadPreset },
       { kind: "action", title: "整理未分类", meta: "数据", run: tidyUncategorized },
       { kind: "action", title: "下载 Chrome 扩展", meta: "工具", run: openExtGuide },
       { kind: "action", title: "新手引导", meta: "帮助", run: openOnboarding },
@@ -3803,16 +4630,24 @@
         kind: "site", title: x.site.title, meta: x.cat.name, url: x.site.url,
         run: () => { recordHit(x.site.url); window.open(x.site.url, "_blank", "noopener"); },
       }));
-    cmdkResults = [...actions, ...sites];
+    // Put exact bookmark matches ahead of actions which merely mention
+    // the same site, such as a settings action containing a service name.
+    const publicMatches = directory.commandMatches(q,sites);
+    const combined = [...sites,...publicMatches];
+    const exact = combined.find(row => row.title.toLowerCase() === q || hostOf(row.url).toLowerCase() === q);
+    cmdkResults = exact ? [exact, ...actions, ...combined.filter(item => item !== exact)] : [...actions, ...combined];
+    cmdkInput.setAttribute("aria-expanded", String(!!cmdkResults.length));
+    cmdkInput.removeAttribute("aria-activedescendant");
     if (!cmdkResults.length) {
-      cmdkList.innerHTML = '<div class="cmdk-empty">没有匹配的结果</div>';
+      cmdkList.innerHTML = '<div class="cmdk-empty" role="status">没有匹配的结果</div>';
+      translateDOM(cmdkList);
       return;
     }
     cmdkActive = Math.min(cmdkActive, cmdkResults.length - 1);
     cmdkList.innerHTML = cmdkResults.map((r, i) => {
-      const isSite = r.kind === "site";
-      const ico = isSite ? faviconHTML(r.url, r.title) : ACTION_ICON;
-      return `<div class="cmdk-item${i === cmdkActive ? " active" : ""}" data-i="${i}">
+      const isSite = r.kind === "site" || r.kind === "public";
+      const ico = r.logo || (isSite ? faviconHTML(r.url, r.title) : ACTION_ICON);
+      return `<div class="cmdk-item" role="option" aria-selected="false" id="cmdk-item-${i}" data-i="${i}">
         <span class="cmdk-icon">${ico}</span>
         <span class="cmdk-name"${isSite ? " data-no-i18n" : ""}>${highlightText(r.title, q)}</span>
         ${isSite ? "" : '<span class="cmdk-kind">动作</span>'}
@@ -3820,37 +4655,50 @@
       </div>`;
     }).join("");
     translateDOM(cmdkList);
-    const active = cmdkList.querySelector(".cmdk-item.active");
-    if (active && active.scrollIntoView) active.scrollIntoView({ block: "nearest" });
+    selectCommand(cmdkActive);
+  }
+  function selectCommand(index, scroll = true) {
+    if (!cmdkResults.length) return;
+    const n = cmdkResults.length;
+    cmdkActive = (index + n) % n;
+    const previous = cmdkList.querySelector(".cmdk-item.active");
+    previous?.classList.remove("active");
+    previous?.setAttribute("aria-selected","false");
+    const current = cmdkList.children[cmdkActive];
+    current.classList.add("active");
+    current.setAttribute("aria-selected","true");
+    cmdkInput.setAttribute("aria-activedescendant", current.id);
+    if (scroll) current.scrollIntoView({ block: "nearest" });
   }
   function runCmdk(i) {
     const item = cmdkResults[i];
     if (!item) return;
     cmdk.close();
-    setTimeout(() => item.run(), 0);
+    item.run();
   }
   function openCmdk(prefill) {
     cmdkInput.value = prefill || "";
     cmdkActive = 0;
     renderCmdk(cmdkInput.value);
     if (!cmdk.open) cmdk.showModal();
-    setTimeout(() => { cmdkInput.focus(); cmdkInput.select(); }, 30);
+    cmdkInput.focus();
+    cmdkInput.select();
   }
   cmdkInput.addEventListener("input", () => { cmdkActive = 0; renderCmdk(cmdkInput.value); });
   cmdkInput.addEventListener("keydown", (e) => {
     if (composing(e)) return;
-    if (e.key === "ArrowDown") { e.preventDefault(); cmdkActive = Math.min(cmdkResults.length - 1, cmdkActive + 1); renderCmdk(cmdkInput.value); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); cmdkActive = Math.max(0, cmdkActive - 1); renderCmdk(cmdkInput.value); }
+    if (e.key === "ArrowDown") { e.preventDefault(); selectCommand(cmdkActive + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); selectCommand(cmdkActive - 1); }
     else if (e.key === "Enter") { e.preventDefault(); runCmdk(cmdkActive); }
   });
+  $("cmdkHelp").addEventListener("click", () => { cmdk.close(); desk.showHelp(); });
+  cmdk.addEventListener("close", () => cmdkInput.setAttribute("aria-expanded","false"));
   cmdkList.addEventListener("mousemove", (e) => {
+    if (!e.movementX && !e.movementY) return;
     const item = e.target.closest(".cmdk-item");
     if (!item) return;
     const i = Number(item.dataset.i);
-    if (i !== cmdkActive) {
-      cmdkActive = i;
-      cmdkList.querySelectorAll(".cmdk-item").forEach((el) => el.classList.toggle("active", Number(el.dataset.i) === i));
-    }
+    if (i !== cmdkActive) selectCommand(i, false);
   });
   cmdkList.addEventListener("click", (e) => {
     const item = e.target.closest(".cmdk-item");
@@ -3865,6 +4713,14 @@
   document.addEventListener("click", (e) => {
     const groupAdd = e.target.closest("[data-add-cat-group]");
     if (groupAdd) { openCatDialog(null, groupAdd.dataset.addCatGroup); return; }
+    const filter = e.target.closest("[data-todo-filter]");
+    if (filter) {
+      todoFilter = filter.dataset.todoFilter;
+      todoLimit = 100;
+      renderTodos();
+      viewEl.querySelector('[data-todo-filter][aria-pressed=true]')?.focus({preventScroll:true});
+      return;
+    }
     const viewBtn = e.target.closest('[data-view]');
     if (viewBtn && viewBtn.closest("#sideNav")) {
       const t = viewBtn.dataset.view;
@@ -3897,20 +4753,42 @@
         renderSidebar();
         return;
       }
+      if (act === "more-shortcuts" || act === "less-shortcuts") {
+        const more = act === "more-shortcuts";
+        const previous = dock.limit;
+        dock.limit = more ? previous + 24 : 8;
+        refreshDock();
+        const focus = more ? viewEl.querySelectorAll(".freq-main")[previous] : viewEl.querySelector(".dock-pages button");
+        focus?.focus({preventScroll:true});
+        if (!more) viewScroll.scrollTop = 0;
+        return;
+      }
       if (act === "unpin-freq") {
         const tile = actEl.closest(".freq-tile");
         if (!tile) return;
         const cat = state.categories.find((c) => c.id === tile.dataset.cat);
         const site = cat && cat.items.find((i) => i.id === tile.dataset.id);
         if (!cat || !site) return;
-        setFrequent(site, false);
-        save();
-        renderView();
-        toast("已从常用移除");
+        if (desk.removeFromActive(site.url)) return;
+        desk.change(["categories", "freqOrder", "freqHidden"], () => setFrequent(site, false), TL("已从常用移除"), refreshDock);
+        return;
+      }
+      if (act === "copy-note") {
+        copyText(state.note).then(ok => toast(ok ? "已复制" : "复制失败"));
         return;
       }
       if (act === "manage-frequent") { setEditing(!editing); return; }
-      if (act === "add-site") { openSiteDialog(actEl.dataset.cat, null); return; }
+      if (act === "bookmark-search" || act === "add-site") {
+        const capture = searchIntent(searchInput.value.trim()).url;
+        const fromSearch = capture && safeUrl(capture);
+        openSiteDialog(actEl.dataset.cat || (fromSearch && searchOrigin?.previous.catId), null);
+        if (fromSearch) {
+          $("fUrl").value = capture;
+          $("fTitle").value = hostOf(capture).slice(0, 60);
+          $("fTitle").select();
+        }
+        return;
+      }
       if (act === "edit-cat") { openCatDialog(state.categories.find((c) => c.id === actEl.dataset.cat)); return; }
       if (act === "edit-site" || act === "del-site") {
         const tile = actEl.closest(".tile");
@@ -3922,27 +4800,39 @@
           const site = cat && cat.items.find((i) => i.id === siteId);
           if (site) openSiteDialog(catId, site);
         } else if (cat) {
-          cat.items = cat.items.filter((i) => i.id !== siteId);
-          rerender();
-          save();
-          toast("已删除");
+          const site = cat.items.find(i => i.id === siteId);
+          if (site) desk.deleteSites([{ cat, site }]);
         }
         return;
       }
-      if (act === "toggle-todo" || act === "prio-todo" || act === "del-todo") {
+      if (act === "clear-completed") { clearCompleted(); return; }
+      if (act === "more-todos") {
+        const previous = todoLimit;
+        todoLimit += 100;
+        renderTodos();
+        $("todoList").children[previous]?.querySelector(".todo-text")?.focus({preventScroll:true});
+        return;
+      }
+      if (["toggle-todo", "prio-todo", "del-todo", "edit-todo"].includes(act)) {
         const item = actEl.closest(".todo-item");
         if (!item) return;
         const t = state.todos.find((x) => x.id === item.dataset.id);
         if (!t) return;
+        if (act === "edit-todo") { editTodo(actEl, t); return; }
+        const ticket = desk.begin(["todos"]);
         if (act === "toggle-todo") t.done = !t.done;
         else if (act === "prio-todo") t.priority = (t.priority + 1) % 3;
         else state.todos = state.todos.filter((x) => x.id !== item.dataset.id);
         renderTodos();
         renderSidebar();
         save();
+        const message = act === "del-todo" ? TL("已删除")
+          : act === "prio-todo" ? (lang === "en" ? "Priority updated" : "已调整优先级")
+          : t.done ? (lang === "en" ? "Task completed" : "已完成待办") : (lang === "en" ? "Task reopened" : "已恢复待办");
+        desk.remember(ticket, message);
         return;
       }
-      if (act === "weather-refresh") { weatherData = null; weatherError = false; loadWeather(true); paintWeatherState(); return; }
+      if (act === "weather-refresh") { loadWeather(true); return; }
       if (act === "fx-refresh") { fxRates = null; fxError = false; loadFx(true); paintFxState(); return; }
       if (act === "pomo-toggle") { togglePomodoro(); return; }
       if (act === "pomo-reset") { resetPomodoro(); return; }
@@ -4004,11 +4894,14 @@
     const input = e.target.querySelector("input");
     const text = input ? input.value.trim() : "";
     if (!text) return;
+    if (todoFilter === "done") todoFilter = "all";
+    const ticket = desk.begin(["todos"]);
     state.todos.unshift({ id: uid(), text, done: false, priority: 0 });
     if (input) input.value = "";
     renderTodos();
     renderSidebar();
     save();
+    desk.remember(ticket, lang === "en" ? "Task added" : "已添加待办");
   });
   document.addEventListener("input", (e) => {
     if (e.target.id === "calcInput") calcEval();
@@ -4025,9 +4918,24 @@
       return;
     }
     if (e.defaultPrevented || e.isComposing || document.querySelector("dialog[open]:not(#cmdk)")) return;
-    const tag = document.activeElement && document.activeElement.tagName;
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (document.activeElement && document.activeElement.isContentEditable);
+    const focus = document.activeElement;
+    const typing = focus?.matches("textarea, select, input:not([type=checkbox],[type=radio],[type=button])") || focus?.isContentEditable;
     const meta = e.ctrlKey || e.metaKey;
+    if (desk.onKey(e, typing)) return;
+    if (e.key === "Alt" && !typing && !smallScreen.matches && !cmdk.open && view.type === "home") {
+      document.body.classList.add("show-home-keys");
+    }
+    if (meta && !e.altKey && !e.shiftKey && e.key === "\\" && !smallScreen.matches && !cmdk.open) {
+      e.preventDefault();
+      toggleNavRail();
+      return;
+    }
+    if (!smallScreen.matches && !typing && !meta && !e.shiftKey && e.altKey &&
+        view.type === "home" && !cmdk.open && /^Digit[1-8]$/.test(e.code)) {
+      const link = viewEl.querySelectorAll(".freq-main")[Number(e.code.slice(-1)) - 1];
+      if (link) { e.preventDefault(); if (!e.repeat) link.click(); }
+      return;
+    }
     if (meta && e.key.toLowerCase() === "k") {
       e.preventDefault();
       if (cmdk.open) { cmdkInput.focus(); cmdkInput.select(); } else openCmdk("");
@@ -4037,7 +4945,7 @@
     if (e.key === "/" && !typing) { e.preventDefault(); setSidebar(false); searchInput.focus(); searchInput.select(); return; }
     if (e.key === "Escape") {
       hideSideAddMenu();
-      if (document.activeElement === searchInput) { searchInput.value = ""; searchActive = -1; applySearchFilter(); paintSearchNav(); searchInput.blur(); }
+      if (document.activeElement === searchInput) { clearSearch(); searchInput.blur(); }
       if (document.activeElement === sideFilter) { sideFilter.value = ""; sideQuery = ""; renderSidebar(); sideFilter.blur(); }
       document.querySelectorAll("dialog[open]").forEach((d) => d.close());
       setSidebar(false);
@@ -4046,7 +4954,7 @@
 
   function applyLang() {
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
-    document.title = lang === "en" ? "Bento · My Workspace" : "Bento · 我的工具台";
+    renderPomo();
     const label = $("langLabel");
     if (label) label.textContent = lang === "en" ? "中" : "EN";
     const lb = $("langBtn");
@@ -4078,42 +4986,14 @@
     applyLang();
   });
 
-  /* ══════════ first-run preset & boot ══════════ */
-  function applyPresetBookmarks() {
-    const preset = window.BENTO_PRESET;
-    if (!preset || !Array.isArray(preset.categories)) return 0;
-    // Never replay example data over an existing guest workspace.
-    if (store.getItem(KEY)) return 0;
-    const MARK = "bento-preset-applied";
-    if (store.getItem(MARK)) return 0;
-    const seen = new Set();
-    const cats = [];
-    for (const src of preset.categories) {
-      if (!src || !Array.isArray(src.items)) continue;
-      const items = [];
-      for (const raw of src.items) {
-        const url = safeUrl(raw && raw.url);
-        if (!url) continue;
-        const key = normKey(url);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        items.push({ id: raw.id || uid(), title: String(raw.title || hostOf(url)).slice(0, 80), url, pinned: false });
-      }
-      if (items.length) cats.push({ id: src.id || uid(), name: String(src.name || "未分类").slice(0, 20), items });
-    }
-    if (!cats.length) return 0;
-    state.categories = cats;
-    save();
-    if (flushSave()) {
-      try { store.setItem(MARK, "1"); } catch { /* ignore */ }
-    }
-    return seen.size;
+  // First-time visitors browse public tools without writing a private profile.
+  // Existing users, including visitors with the old preset, keep their home.
+  if (!currentUser && INITIAL_SESSION === "guest" && !savedRaw && !store.getItem(KEY + "-visited-home")) {
+    view = { type: "explore" };
   }
-
-  if (!currentUser && INITIAL_SESSION === "guest") applyPresetBookmarks();
   $("addCatBtn").classList.add("hidden");
   document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
-  document.title = lang === "en" ? "Bento · My Workspace" : "Bento · 我的工具台";
+  document.title = lang === "en" ? "Bento · Tool directory and personal workspace" : "Bento 工具导航与个人工作台 · 书签管理、AI 与效率工具";
   $("langLabel").textContent = lang === "en" ? "中" : "EN";
   $("langBtn").title = lang === "en" ? "Switch language" : "切换中英文";
   $("langBtn").setAttribute("aria-label", $("langBtn").title);
@@ -4122,6 +5002,7 @@
   applyGlass();
   applyWallpaper();
   renderEngine();
+  restorePomo();
   const hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   renderSidebar();
   renderView();
@@ -4129,10 +5010,15 @@
   translateDOM(document.body);
   renderAccountUI();
   if (!currentUser && INITIAL_SESSION !== "guest") showAuth(users.length ? "login" : "register");
-  else hideAuth();
-  if (currentUser && state.onboarded === false) setTimeout(openOnboarding, 500);
+  else {
+    hideAuth();
+    directory.route();
+  }
+  if (currentUser && state.onboarded === false && !document.querySelector("dialog[open]")) setTimeout(() => {
+    if (!document.querySelector("dialog[open]")) openOnboarding();
+  }, 500);
   /* PWA */
-  if (/^https?:$/.test(location.protocol)) {
+  if (!scope && /^https?:$/.test(location.protocol)) {
     const manifestLink = document.createElement("link");
     manifestLink.rel = "manifest";
     manifestLink.href = "./manifest.json";

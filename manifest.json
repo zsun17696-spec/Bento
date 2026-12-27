@@ -1,7 +1,7 @@
 {
-  "name": "Bento · 我的工具台",
+  "name": "Bento · 工具导航与个人工作台",
   "short_name": "Bento",
-  "description": "个人导航站与工作台：书签、搜索、待办、便签、天气、工具箱",
+  "description": "发现好用的工具，建立个人书签库，使用工作区模板和快捷收藏，随时记录待办与便签。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
