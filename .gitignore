@@ -5,7 +5,20 @@ node_modules/
 /Bento-Discover.html
 /Bento-Workspace.html
 /bento-catalog-update*.json
-scripts/bookmarks-report.txt
+# Personal exports, browser profiles and local screenshots
+bookmarks-report.txt
+bookmarks.js
+bento-bookmarks*.json
+bento-backup*.json
+bento-data*.json
+bookmarks*.html
+Bookmarks
+Bookmarks.bak
+Bento-backups/
+private/
+.env
+.env.*
+/preview.png
 *.log
 .DS_Store
 Thumbs.db

@@ -17,6 +17,17 @@ const portIdx = args.indexOf("--port");
 const PORT = Number(portIdx >= 0 ? args[portIdx + 1] : process.env.PORT || 8787);
 const NO_OPEN = args.includes("--no-open");
 const URL_BASE = `http://127.0.0.1:${PORT}`;
+const localOrigins = new Set([URL_BASE, `http://localhost:${PORT}`]);
+const allowedOrigins = new Set([...localOrigins, "https://zsun17696-spec.github.io"]);
+// A checkout may also contain backups, reports, an archive and Git objects.
+// Only serve resources actually used by the site or the public catalog editor.
+const publicFiles = new Set([
+  "index.html", "app.js", "styles.css", "sw.js", "manifest.json", "sitemap.xml",
+  "desk-model.js", "desk.js", "desk.css", "catalog.js", "directory.js", "directory.css",
+  "transfer.js", "fonts/Inter-latin.woff2", "bento-extension.zip",
+  "icons/icon-192.png", "icons/icon-512.png", "icons/bento-social.png",
+  "explore/index.html", "explore/catalog.css", "scripts/catalog-editor.html"
+]);
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -86,19 +97,13 @@ function readChromeBookmarks() {
 
 function corsHeaders(req) {
   const origin = req.headers.origin;
-  const allowed = new Set([
-    URL_BASE,
-    `http://localhost:${PORT}`,
-    "https://zsun17696-spec.github.io",
-  ]);
   const h = {
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Accept",
     "Access-Control-Allow-Private-Network": "true",
     Vary: "Origin",
   };
-  if (origin && allowed.has(origin)) h["Access-Control-Allow-Origin"] = origin;
-  else if (!origin) h["Access-Control-Allow-Origin"] = "*";
+  if (origin && allowedOrigins.has(origin)) h["Access-Control-Allow-Origin"] = origin;
   return h;
 }
 
@@ -113,8 +118,18 @@ function sendJson(req, res, status, body) {
 }
 
 const server = http.createServer((req, res) => {
+  if (!localOrigins.has("http://" + req.headers.host)) {
+    res.writeHead(403).end();
+    return;
+  }
   const u = new URL(req.url, URL_BASE);
   if (u.pathname === "/api/chrome-bookmarks") {
+    const origin = req.headers.origin;
+    if ((origin && !allowedOrigins.has(origin)) ||
+        (!origin && req.headers["sec-fetch-site"] !== "same-origin")) {
+      res.writeHead(403, {"Cache-Control":"no-store"}).end();
+      return;
+    }
     if (req.method === "OPTIONS") {
       res.writeHead(204, corsHeaders(req));
       res.end();
@@ -127,8 +142,8 @@ const server = http.createServer((req, res) => {
     try {
       const result = readChromeBookmarks();
       sendJson(req, res, 200, { ok: true, ...result, count: result.items.length });
-    } catch (err) {
-      sendJson(req, res, 500, { ok: false, error: String(err && err.message) });
+    } catch {
+      sendJson(req, res, 500, { ok: false, error: "Could not read local bookmarks" });
     }
     return;
   }
@@ -142,6 +157,11 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (pathname.endsWith("/")) pathname += "index.html";
+  const relative = pathname.slice(1);
+  if (!publicFiles.has(relative) && !/^explore\/[a-z0-9-]+\/index\.html$/.test(relative)) {
+    res.writeHead(404).end();
+    return;
+  }
   const file = path.resolve(path.join(ROOT, pathname));
   if (!file.startsWith(ROOT + path.sep) && file !== ROOT) {
     res.writeHead(403);

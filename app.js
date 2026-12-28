@@ -718,7 +718,7 @@
     "或输入图片 URL": "Or paste an image URL", "应用": "Apply",
     "数据": "Data", "导入浏览器书签": "Import browser bookmarks", "HTML 或 Bookmarks 文件": "HTML or Bookmarks file",
     "导出数据": "Export data", "JSON 备份": "JSON backup", "导入备份": "Import backup", "替换当前数据": "Replaces current data",
-    "重新导入书签预设": "Reimport bookmark preset", "合并 bookmarks.js": "Merge bookmarks.js", "清空所有数据": "Clear all data",
+    "清空所有数据": "Clear all data",
     "GitHub 同步": "GitHub sync", "上传到仓库": "Upload to repo", "从仓库拉取": "Pull from repo",
     "分支，如 main": "Branch, e.g. main", "文件路径，如 bento-data.json": "File path, e.g. bento-data.json",
     "GitHub Token（contents 读写权限）": "GitHub token (contents read/write)",
@@ -748,7 +748,7 @@
     "正在扫描本地浏览器书签…": "Scanning local browser bookmarks…", "本地浏览器里没有找到书签": "No bookmarks found in the local browser",
     "登录": "Sign in", "注册": "Register", "注册并登录": "Register & sign in", "退出登录": "Sign out", "账号": "Account",
     "登录 / 注册": "Sign in / Register", "登录以管理你的收藏": "Sign in to manage your bookmarks",
-    "用户名": "Username", "例如 guest": "e.g. guest", "密码": "Password", "至少 4 位": "At least 4 characters",
+    "用户名": "Username", "输入本地用户名": "Enter a local username", "密码": "Password", "至少 4 位": "At least 4 characters",
     "确认密码": "Confirm password", "再输入一次": "Enter it again", "将本机现有收藏带入新账号": "Copy existing local bookmarks into the new account",
     "或": "or", "先不登录，使用本机数据": "Continue with local data without signing in",
     "账号仅保存在当前浏览器本地（无需服务器）。登录后可一键导入本机浏览器书签。": "Accounts stay in this browser only (no server). After signing in, one-click import your local browser bookmarks.",
@@ -3566,7 +3566,11 @@
   });
 
   /* ══════════ import / export ══════════ */
-  const RULES = [];
+  // Classify by the public tool directory, never by a user's bookmark export.
+  const importCategories = new Map(BentoCatalog.categories.map(c => [c.id, c.name]));
+  const toolCategories = new Map(BentoCatalog.tools.map(tool => [
+    new URL(tool.url).hostname.replace(/^www\./, ""), importCategories.get(tool.category)
+  ]));
   const GENERIC_RULES = [
     [/(^|\.)(chatgpt\.com|chat\.openai\.com|claude\.ai|gemini\.google\.com|deepseek\.com|huggingface\.co|kimi\.moonshot\.cn|doubao\.com|coze\.cn|mistral\.ai|ollama\.com|openrouter\.ai|perplexity\.ai|midjourney\.com|runwayml\.com|cursor\.com|poe\.com)/, "AI 工具"],
     [/(^|\.)(github\.com|gitlab\.com|gitee\.com|stackoverflow\.com|stackexchange\.com|npmjs\.com|pypi\.org|developer\.mozilla\.org|devdocs\.io|docker\.com|kubernetes\.io|vercel\.com|netlify\.com|cloudflare\.com|codepen\.io|jsfiddle\.net|leetcode\.com|leetcode\.cn)/, "开发"],
@@ -3584,10 +3588,10 @@
     try {
       const u = new URL(url);
       const target = (u.hostname + u.pathname).toLowerCase();
-      const hit = RULES.find(([needle]) => target.includes(needle.toLowerCase()));
-      if (hit) return { category: hit[1], title: hit[2] };
+      const category = toolCategories.get(u.hostname.replace(/^www\./, ""));
+      if (category) return { category };
       for (const [re, cat] of GENERIC_RULES) {
-        if (re.test(target)) return { category: cat, title: "" };
+        if (re.test(target)) return { category: cat };
       }
       return null;
     } catch { return null; }
@@ -3638,8 +3642,8 @@
       existing.add(k);
       const rule = ruleFor(url);
       let catName = raw.folder || "";
-      let title = String(raw.title || hostOf(url)).slice(0, 80);
-      if (!catName && rule) { catName = rule.category; if (rule.title) title = rule.title; }
+      const title = String(raw.title || hostOf(url)).slice(0, 80);
+      if (!catName && rule) catName = rule.category;
       if (!catName) catName = "导入";
       catName = catName.slice(0, 20);
       let cat = state.categories.find((c) => c.name.toLowerCase() === catName.toLowerCase());
@@ -3704,7 +3708,6 @@
           target = { id: uid(), name: catName, group: "", items: [] };
           state.categories.push(target);
         }
-        if (rule.title) site.title = rule.title;
         target.items.push(site);
         cat.items = cat.items.filter((i) => i.id !== site.id);
         moved++;
@@ -3907,7 +3910,7 @@
     toast("已导出 JSON 备份");
   }
   function parseBackup(text) {
-    // v1 is also used by bento-bookmarks.json. Reject unrelated JSON before
+    // Support legacy v1 exports. Reject unrelated JSON before
     // normalizeState can silently turn missing collections into example data.
     const invalid = () => { throw new Error("文件不是有效的备份"); };
     let data;
